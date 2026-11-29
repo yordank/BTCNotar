@@ -317,7 +317,7 @@
       <div class="stat"><div class="n" data-k="pending">—</div><div class="l">in the queue right now</div><div class="s" data-k="next"></div></div>
       <div class="stat"><div class="n" data-k="submitted">—</div><div class="l">hashes submitted</div><div class="s" data-k="usageSince"></div></div>
       <div class="stat"><div class="n" data-k="checks">—</div><div class="l">verifications</div><div class="s" data-k="downloads"></div></div>
-      <div class="stat"><div class="n" data-k="mcp">—</div><div class="l">AI agent calls (MCP)</div><div class="s">Claude · Cursor · VS Code · ChatGPT</div></div>
+      <div class="stat"><div class="n" data-k="mcp">—</div><div class="l">AI agent calls (MCP)</div><div class="s" data-k="mcpUsers">Claude · Cursor · VS Code · ChatGPT</div></div>
       <div class="stat"><div class="n" data-k="npm">—</div><div class="l">npm downloads</div><div class="s" data-k="npmWeek"></div></div>
       <div class="stat"><div class="n" data-k="pypi">—</div><div class="l">PyPI downloads / month</div><div class="s" data-k="paid"></div></div>
     </div>
@@ -644,6 +644,7 @@
       set("usageSince", u.since ? "counted since " + new Date(u.since).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "");
       set("downloads", fmt(u.proofDownloads) + " proof files downloaded");
       set("npmWeek", fmt(npmWeek) + " last week · btcnotar + btcnotar-mcp");
+      if (u.uniqueUsers != null) set("mcpUsers", fmt(u.uniqueUsers) + " users · " + fmt(u.mcpConnects || 0) + " agent connects");
       set("paid", fmt(u.paidAnchors) + " paid instant anchors ⚡");
       nextSettleAt = c.pendingHashes ? c.nextSettleAt : null;
       set("next", nextSettleAt ? until(nextSettleAt) : "queue is empty");

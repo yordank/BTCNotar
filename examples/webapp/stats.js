@@ -9,9 +9,14 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import crypto from "node:crypto";
 
 const EXTERNAL_TTL_MS = 15 * 60 * 1000;
 const STATS_TTL_MS = 30 * 1000;
+const KEEP_DAYS = 120; // daily rows kept in stats.json
+const MAX_USERS = 100_000; // cap for the all-time unique users list
+
+const DAY_KEYS = ["hashesSubmitted", "checks", "proofDownloads", "mcpCalls", "mcpConnects", "paidAnchors"];
 
 export function createStats({ dataDir = "", notary = null, repo = "yordank/BTCNotar", npmPackages = ["btcnotar", "btcnotar-mcp"], pypiPackage = "btcnotar" } = {}) {
     const file = path.join(dataDir || "./.data", "stats.json");
@@ -24,12 +29,56 @@ export function createStats({ dataDir = "", notary = null, repo = "yordank/BTCNo
         mcpCalls: 0, // POST /mcp (tools/call only)
         paidAnchors: 0, // /api/opreturn (Lightning)
         lnInvoices: 0, // /api/ln/invoice
+        mcpConnects: 0, // POST /mcp "initialize" (an agent connected)
+        mcpClients: {}, // client name (Claude, Cursor, ...) -> connects
+        daily: {}, // "YYYY-MM-DD" -> { <DAY_KEYS>, mcpClients: {}, users: [ids] }
+        users: [], // all-time unique users (salted hash of IP, 12 hex chars)
+        salt: "",
     };
 
     try {
         Object.assign(counters, JSON.parse(fs.readFileSync(file, "utf8")));
     } catch {
         /* first start */
+    }
+
+    if (!counters.salt) counters.salt = crypto.randomBytes(16).toString("hex");
+    const userSet = new Set(counters.users);
+
+    // A user = salted hash of the IP. The IP itself is never saved.
+    function userId(req) {
+        const ip = String(req.ip || req.socket?.remoteAddress || "");
+        return crypto.createHash("sha256").update(counters.salt + ip).digest("hex").slice(0, 12);
+    }
+
+    function today() {
+        return new Date().toISOString().slice(0, 10);
+    }
+
+    function dayRow(day = today()) {
+        if (!counters.daily[day]) {
+            counters.daily[day] = { mcpClients: {}, users: [] };
+            for (const k of DAY_KEYS) counters.daily[day][k] = 0;
+            // drop old days
+            const days = Object.keys(counters.daily).sort();
+            while (days.length > KEEP_DAYS) delete counters.daily[days.shift()];
+        }
+        return counters.daily[day];
+    }
+
+    function seeUser(req) {
+        const id = userId(req);
+        const row = dayRow();
+        if (!row.users.includes(id)) row.users.push(id);
+        if (!userSet.has(id) && userSet.size < MAX_USERS) {
+            userSet.add(id);
+            counters.users.push(id);
+        }
+    }
+
+    function clientName(req) {
+        const raw = req.body?.params?.clientInfo?.name;
+        return String(raw || "unknown").slice(0, 60);
     }
 
     let dirty = false;
@@ -47,6 +96,14 @@ export function createStats({ dataDir = "", notary = null, repo = "yordank/BTCNo
 
     function bump(key, n = 1) {
         counters[key] = (counters[key] || 0) + n;
+        if (DAY_KEYS.includes(key)) dayRow()[key] += n;
+        dirty = true;
+    }
+
+    function bumpClient(name) {
+        counters.mcpClients[name] = (counters.mcpClients[name] || 0) + 1;
+        const row = dayRow();
+        row.mcpClients[name] = (row.mcpClients[name] || 0) + 1;
         dirty = true;
     }
 
@@ -55,6 +112,14 @@ export function createStats({ dataDir = "", notary = null, repo = "yordank/BTCNo
         res.on("finish", () => {
             if (res.statusCode >= 400) return;
             const p = req.path;
+            const isMcp = req.method === "POST" && p === "/mcp";
+            if (isMcp && req.body?.method === "initialize") {
+                bump("mcpConnects");
+                bumpClient(clientName(req));
+            }
+            if (p === "/mcp" || p.startsWith("/api/notary/") || p === "/api/opreturn") {
+                if (req.method === "POST" || req.method === "GET") seeUser(req);
+            }
             if (req.method === "POST" && p === "/api/notary/hash") bump("hashesSubmitted");
             else if (req.method === "POST" && p === "/api/notary/hashes") bump("hashesSubmitted", Array.isArray(req.body?.hashes) ? req.body.hashes.length : 1);
             else if (p.startsWith("/api/notary/verify/") || p.startsWith("/api/notary/proof/")) bump("checks");
@@ -131,13 +196,28 @@ export function createStats({ dataDir = "", notary = null, repo = "yordank/BTCNo
         };
     }
 
+    // What /api/stats shows: counts only (no user ids, no salt).
+    function publicUsage() {
+        const { daily, users, salt, ...totals } = counters;
+        const days = Object.keys(daily).sort().reverse().slice(0, 30);
+        return {
+            ...totals,
+            mcpClients: { ...counters.mcpClients },
+            uniqueUsers: userSet.size,
+            daily: days.map((d) => {
+                const { users: u, mcpClients, ...nums } = daily[d];
+                return { date: d, ...nums, users: u.length, mcpClients: { ...mcpClients } };
+            }),
+        };
+    }
+
     let cached = null;
     let cachedAt = 0;
 
     async function snapshot() {
         if (cached && Date.now() - cachedAt < STATS_TTL_MS) return cached;
         const [chain, ext] = await Promise.all([loadChain().catch(() => null), loadExternal().catch(() => null)]);
-        cached = { updatedAt: new Date().toISOString(), chain, usage: { ...counters }, ...(ext || {}) };
+        cached = { updatedAt: new Date().toISOString(), chain, usage: publicUsage(), ...(ext || {}) };
         cachedAt = Date.now();
         return cached;
     }
