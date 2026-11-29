@@ -6,6 +6,7 @@ import { BTCNotar, FileStore, MempoolProvider, toProofFile } from "btcnotar";
 import { createRemoteServer } from "btcnotar-mcp";
 import { createStats } from "./stats.js";
 import { mountDiscovery } from "./discovery.js";
+import { mountX402, X402_PATH } from "./x402.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 
 // Breez SDK Spark (CJS)
@@ -160,6 +161,36 @@ app.get("/api/stats", stats.handler);
 // PUBLIC_URL = the address where POST /mcp works (btcnotar.com is only a front page).
 const PUBLIC_URL = (process.env.PUBLIC_URL || "https://www.btcnotar.com").replace(/\/+$/, "");
 mountDiscovery(app, { baseUrl: () => PUBLIC_URL });
+
+// x402: paid route for AI agents (USDC on Base), listed in the x402 Bazaar. Off unless configured.
+await mountX402(app, {
+    handler: async (req, res) => {
+        const n = requireNotary(res);
+        if (!n) return;
+        try {
+            let list = req.body?.hashes ?? (req.body?.hash ? [req.body.hash] : null);
+            if (!Array.isArray(list) || list.length === 0) return res.status(400).json({ error: "hashes must be a non-empty array" });
+            if (list.length > 100) return res.status(400).json({ error: "max 100 hashes per request" });
+            const results = [];
+            for (const raw of list) {
+                try {
+                    results.push(await queueHash(n, raw, { ip: req.ip, admin: true })); // paid: no rate limit
+                } catch (e) {
+                    if (!(e instanceof QueueError)) throw e;
+                    results.push({ hash: raw, error: e.message });
+                }
+            }
+            if (results.every((r) => r.error)) return res.status(400).json({ error: "no valid hash", results }); // 4xx = no charge
+            res.json({
+                results,
+                pendingCount: await n.pendingCount(),
+                links: { verify: `${PUBLIC_URL}/api/notary/verify/<hash>`, proofFile: `${PUBLIC_URL}/api/notary/prooffile/<hash>` },
+            });
+        } catch (e) {
+            res.status(500).json({ error: e?.message || String(e) });
+        }
+    },
+});
 
 function requireNotary(res) {
     if (!notary) {

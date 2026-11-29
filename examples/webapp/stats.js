@@ -16,7 +16,7 @@ const STATS_TTL_MS = 30 * 1000;
 const KEEP_DAYS = 120; // daily rows kept in stats.json
 const MAX_USERS = 100_000; // cap for the all-time unique users list
 
-const DAY_KEYS = ["hashesSubmitted", "checks", "proofDownloads", "mcpCalls", "mcpConnects", "agentConnects", "botConnects", "paidAnchors"];
+const DAY_KEYS = ["x402Paid", "hashesSubmitted", "checks", "proofDownloads", "mcpCalls", "mcpConnects", "agentConnects", "botConnects", "paidAnchors"];
 
 // MCP clients that only look at the server (catalogs, crawlers, health checks).
 const BOT_RE = /probe|scan|check|catalog|index|crawl|bot\b|bot\/|directory|registry|snapshot|review|grader|observer|collector|scout|status|monitor|inspector|test|validator|explore|verify|glama|beat\b|mcpbeat|publicmcps|sonda|\.(com|cloud|ai|io|dev)\b/i;
@@ -198,7 +198,12 @@ export function createStats({ dataDir = "", notary = null, repo = "yordank/BTCNo
             if (p === "/mcp" || p.startsWith("/api/notary/") || p === "/api/opreturn") {
                 if (req.method === "POST" || req.method === "GET") seeUser(req);
             }
-            if (req.method === "POST" && p === "/api/notary/hash") {
+            if (req.method === "POST" && p === "/x402/notarize") {
+                const n = Array.isArray(req.body?.hashes) ? req.body.hashes.length : 1;
+                bump("hashesSubmitted", n);
+                bump("x402Paid");
+                event("agent", "AI agent paid via x402 and notarized", n);
+            } else if (req.method === "POST" && p === "/api/notary/hash") {
                 bump("hashesSubmitted");
                 event("hash", "hash queued for Bitcoin");
             } else if (req.method === "POST" && p === "/api/notary/hashes") {
