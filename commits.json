@@ -882,6 +882,14 @@
       "submittedAt": "2026-11-29T19:39:55.193Z",
       "status": "pending",
       "nextSettleAt": "2026-11-29T20:32:47.526Z"
+    },
+    "f5aadf285b72dd693d5ee7233694a87cd6b0b2ef": {
+      "hash": "52eaeff726710b049ad4d12d58c1f472bc06a689590bb6a7d89737064a4b7a98",
+      "subject": "Agents: OpenAPI spec at /openapi.json, Docker MCP Catalog entry (registry/docker) (#26)",
+      "date": "2026-11-29T21:43:38+02:00",
+      "submittedAt": "2026-11-29T19:43:56.255Z",
+      "status": "pending",
+      "nextSettleAt": "2026-11-29T20:32:47.526Z"
     }
   },
   "files": {}
