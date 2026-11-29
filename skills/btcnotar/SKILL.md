@@ -26,6 +26,7 @@ If the `btcnotar` MCP tools are available, use them:
 2. Tell the user: it goes into Bitcoin in about 1 hour.
 3. Later: `check`. When it is in a block, `get_proof` and give the JSON to the user to save as `<name>.btcnotar.json`.
 4. `verify_proof` checks a proof JSON.
+5. `now` gives the current date and time plus the latest Bitcoin block.
 
 If the tools are not available, tell the user they can add the remote MCP server:
 `https://www.btcnotar.com/mcp` (Claude: Settings → Connectors → Add custom connector).

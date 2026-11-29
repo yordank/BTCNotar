@@ -44,6 +44,11 @@ before(async () => {
             if (!st) return send(404, { error: "not found" });
             return send(st.status === "pending" ? 202 : 200, st);
         }
+        if (req.url === "/mempool/api/blocks/tip/hash") {
+            res.writeHead(200, { "content-type": "text/plain" });
+            return res.end("00000000000000000001aa".padEnd(64, "0"));
+        }
+        if (req.url.startsWith("/mempool/api/block/")) return send(200, { height: 900123, timestamp: 1790000000 });
         m = req.url.match(/^\/mempool\/api\/tx\/([0-9a-f]+)$/);
         if (m) {
             const tx = await chain.fetchTransaction(m[1]);
@@ -87,13 +92,23 @@ async function call(name, args) {
 test("lists the tools with descriptions and schemas", async () => {
     const { tools } = await client.listTools();
     const names = tools.map((t) => t.name).sort();
-    assert.deepEqual(names, ["check", "hash", "notarize", "notarize_many", "save_proof", "verify_proof_file"]);
+    assert.deepEqual(names, ["check", "hash", "notarize", "notarize_many", "now", "save_proof", "verify_proof_file"]);
     for (const t of tools) {
         assert.ok(t.description.length > 40, t.name);
         assert.equal(t.inputSchema.type, "object");
     }
     assert.equal(tools.find((t) => t.name === "check").annotations.readOnlyHint, true);
     assert.match(client.getInstructions(), /btcnotar/);
+});
+
+test("now: current time + latest Bitcoin block", async () => {
+    const r = await call("now", {});
+    assert.equal(r.isError, false);
+    assert.match(r.json.utc, /^\d{4}-\d\d-\d\dT/);
+    assert.equal(r.json.date, r.json.utc.slice(0, 10));
+    assert.equal(r.json.bitcoin.height, 900123);
+    assert.equal(r.json.bitcoin.network, "testnet");
+    assert.match(r.text, /Latest Bitcoin block: 900123/);
 });
 
 test("hash: text and file, nothing sent", async () => {

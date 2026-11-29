@@ -9,7 +9,7 @@ How it works: hashes are collected in a queue, about once per hour they go into 
 ## For AI agents: MCP (easiest)
 
 - Remote MCP server (Streamable HTTP, no auth): https://www.btcnotar.com/mcp
-- Tools: `hash`, `notarize`, `notarize_many`, `check`, `get_proof`, `verify_proof`
+- Tools: `now` (current date/time + latest Bitcoin block), `hash`, `notarize`, `notarize_many`, `check`, `get_proof`, `verify_proof`
 - Flow: `notarize` -> wait about 1 hour -> `check` -> `get_proof` (give the JSON to the user to keep)
 - Files: compute SHA-256 locally and pass the hash. Never upload the file.
 - Server card: https://www.btcnotar.com/.well-known/mcp/server-card.json
