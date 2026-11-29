@@ -5,6 +5,7 @@ import "dotenv/config";
 import { BTCNotar, FileStore, MempoolProvider, toProofFile } from "btcnotar";
 import { createRemoteServer } from "btcnotar-mcp";
 import { createStats } from "./stats.js";
+import { mountDiscovery } from "./discovery.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 
 // Breez SDK Spark (CJS)
@@ -154,6 +155,11 @@ if (notary) {
 const stats = createStats({ dataDir: DATA_DIR, notary });
 app.use(stats.middleware);
 app.get("/api/stats", stats.handler);
+
+// MCP Server Card for agents and MCP clients (/.well-known/mcp/server-card.json).
+// PUBLIC_URL = the address where POST /mcp works (btcnotar.com is only a front page).
+const PUBLIC_URL = (process.env.PUBLIC_URL || "https://proofofexistance-production.up.railway.app").replace(/\/+$/, "");
+mountDiscovery(app, { baseUrl: () => PUBLIC_URL });
 
 function requireNotary(res) {
     if (!notary) {
