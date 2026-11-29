@@ -2,7 +2,7 @@
 
 The commits and files of this repository are anchored on the Bitcoin blockchain with [btcnotar](https://btcnotar.com).
 
-**73** commits · **0** files · **72** in a Bitcoin block · **3** Bitcoin transactions · updated 2026-11-29 19:32 UTC
+**74** commits · **0** files · **72** in a Bitcoin block · **3** Bitcoin transactions · updated 2026-11-29 19:39 UTC
 
 ## How to check a commit yourself
 
@@ -16,6 +16,7 @@ The commit object contains the tree, the parents, the author and the message, so
 
 | commit | date | message | status | Bitcoin tx | proof |
 |---|---|---|---|---|---|
+| [`2109d35`](https://github.com/yordank/BTCNotar/commit/2109d355f0e81058c28f6660722ed027e2d6fa06) | 2026-11-29 | Landing page: live activity feed and AI reach numbers (#25) | 🕐 in queue |  |  |
 | [`406e6ef`](https://github.com/yordank/BTCNotar/commit/406e6ef10c1ddc337944324377d08ea9b3c5c464) | 2026-11-29 | MCP: add 'now' tool (current time + latest Bitcoin block), clearer not | 🕐 in queue |  |  |
 | [`2c4d685`](https://github.com/yordank/BTCNotar/commit/2c4d68500d78c42a1e4e2b9e4046e0788f54911d) | 2026-11-29 | Stats: real agent use vs bots (#23) | ✅ block 978109 | [00f5140765…](https://mempool.space/tx/00f51407659b3c5f02a8213cfbb06884a1074f1e3b397c5ccdb4cf8189f047e0) | [json](./2c4d68500d78c42a1e4e2b9e4046e0788f54911d.btcnotar.json) |
 | [`742844c`](https://github.com/yordank/BTCNotar/commit/742844cc8377f0fabc8743302b1cabc40da5c9dd) | 2026-11-29 | Add privacy policy page and square icon (for connector directories) (# | ✅ block 978109 | [00f5140765…](https://mempool.space/tx/00f51407659b3c5f02a8213cfbb06884a1074f1e3b397c5ccdb4cf8189f047e0) | [json](./742844cc8377f0fabc8743302b1cabc40da5c9dd.btcnotar.json) |

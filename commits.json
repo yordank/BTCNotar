@@ -874,6 +874,14 @@
       "submittedAt": "2026-11-29T19:32:47.578Z",
       "status": "pending",
       "nextSettleAt": "2026-11-29T20:32:47.526Z"
+    },
+    "2109d355f0e81058c28f6660722ed027e2d6fa06": {
+      "hash": "75b8920ae5649eb71553bcb8c3f745734d6536d8fd389a13dffb0afa92b19ba9",
+      "subject": "Landing page: live activity feed and AI reach numbers (#25)",
+      "date": "2026-11-29T21:39:46+02:00",
+      "submittedAt": "2026-11-29T19:39:55.193Z",
+      "status": "pending",
+      "nextSettleAt": "2026-11-29T20:32:47.526Z"
     }
   },
   "files": {}
