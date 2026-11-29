@@ -22,7 +22,7 @@ https://www.btcnotar.com/mcp
 
 The remote server works with **texts and hashes** (it cannot read files on your computer).
 For a file, the agent sends its SHA-256 hash. Tools: `notarize`, `notarize_many`, `check`,
-`get_proof` (returns the proof file JSON), `verify_proof`, `hash`.
+`get_proof` (returns the proof file JSON), `verify_proof`, `hash`, `now`.
 
 ## Option 2: local — can notarize your files
 
@@ -95,6 +95,7 @@ Needs Node.js 18 or newer.
 | `save_proof` | Save the proof file `<file>.btcnotar.json`. Keep it with the document. |
 | `verify_proof_file` | Verify a saved proof file (and optionally the document). No btcnotar server needed. |
 | `hash` | SHA-256 of a text or file. Nothing is sent. |
+| `now` | Current date and time (UTC) plus the latest Bitcoin block. A time reference that cannot be faked. |
 
 Flow: `notarize` → wait about 1 hour → `check` → `save_proof`.
 

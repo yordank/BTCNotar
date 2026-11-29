@@ -123,7 +123,7 @@ const settle = () => fetch(`${base}/api/notary/settle`, { method: "POST", header
 
 test("remote MCP: tools for remote use (no file paths)", async () => {
     const { tools } = await client.listTools();
-    assert.deepEqual(tools.map((t) => t.name).sort(), ["check", "get_proof", "hash", "notarize", "notarize_many", "verify_proof"]);
+    assert.deepEqual(tools.map((t) => t.name).sort(), ["check", "get_proof", "hash", "notarize", "notarize_many", "now", "verify_proof"]);
     assert.ok(!JSON.stringify(tools).includes('"file"'), "no file inputs on the remote server");
     assert.match(client.getInstructions(), /cannot read local files/);
 });

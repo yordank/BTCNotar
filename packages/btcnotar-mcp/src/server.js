@@ -76,6 +76,72 @@ function explain(r, network) {
     return reasons[r.reason] || `Not valid: ${r.reason}`;
 }
 
+// ---------- now: current time + latest Bitcoin block ----------
+const tipCache = new Map(); // apiBase -> { at, tip }
+
+function mempoolApi(network, env = process.env) {
+    if (env.BTCNOTAR_MEMPOOL_API) return env.BTCNOTAR_MEMPOOL_API.replace(/\/+$/, "");
+    return network === "mainnet" ? "https://mempool.space/api" : `https://mempool.space/${network}/api`;
+}
+
+async function getText(url) {
+    const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
+    if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
+    return r.text();
+}
+
+/** Latest Bitcoin block { height, hash, time }. Cached for 30 s. */
+export async function bitcoinTip(apiBase) {
+    const c = tipCache.get(apiBase);
+    if (c && Date.now() - c.at < 30_000) return c.tip;
+    const hash = (await getText(`${apiBase}/blocks/tip/hash`)).trim();
+    const block = JSON.parse(await getText(`${apiBase}/block/${hash}`));
+    const tip = { height: block.height, hash, time: block.timestamp };
+    tipCache.set(apiBase, { at: Date.now(), tip });
+    return tip;
+}
+
+const NOW_DESCRIPTION =
+    "Get the current date and time (UTC), plus the latest Bitcoin block (height, hash, time). " +
+    "Use it when you need today's date or the current time, or a time reference that cannot be faked: " +
+    "anything that contains this block hash was made after that block.";
+
+function registerNow(server, network) {
+    server.registerTool(
+        "now",
+        {
+            title: "Current time + Bitcoin block",
+            description: NOW_DESCRIPTION,
+            inputSchema: {},
+            annotations: { readOnlyHint: true, openWorldHint: true },
+        },
+        async () => {
+            const d = new Date();
+            const out = {
+                utc: d.toISOString(),
+                date: d.toISOString().slice(0, 10),
+                weekday: d.toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" }),
+                unix: Math.floor(d.getTime() / 1000),
+                bitcoin: null,
+            };
+            try {
+                const tip = await bitcoinTip(mempoolApi(network));
+                out.bitcoin = {
+                    network,
+                    height: tip.height,
+                    hash: tip.hash,
+                    blockTime: new Date(tip.time * 1000).toISOString(),
+                    url: network === "mainnet" ? `https://mempool.space/block/${tip.hash}` : `https://mempool.space/${network}/block/${tip.hash}`,
+                };
+            } catch (e) {
+                out.bitcoinError = String(e?.message || e);
+            }
+            const blk = out.bitcoin ? ` Latest Bitcoin block: ${out.bitcoin.height} (${out.bitcoin.blockTime}).` : "";
+            return ok(`Now: ${out.utc} (${out.weekday}).${blk}`, out);
+        }
+    );
+}
+
 /**
  * Build the MCP server. `client` can be injected for tests.
  */
@@ -115,6 +181,8 @@ export function createServer({ client = clientFromEnv(), proofProvider = proofPr
             title: "Notarize on Bitcoin",
             description:
                 "Notarize a text, a file or a SHA-256 hash on the Bitcoin blockchain for free. Only the hash is sent. " +
+                "Use it when the user wants proof that a text, file, idea, contract or piece of code existed at this time, " +
+                "proof of authorship before sharing or publishing, or a record of an action that cannot be changed later. " +
                 "Returns status 'pending' and nextSettleAt (about 1 hour). Use 'check' after that time, then 'save_proof'.",
             inputSchema: target,
             annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
@@ -240,6 +308,7 @@ export function createServer({ client = clientFromEnv(), proofProvider = proofPr
         }
     );
 
+    registerNow(server, client.network || "mainnet");
     return server;
 }
 
@@ -290,6 +359,8 @@ export function createRemoteServer({ client, proofProvider } = {}) {
             title: "Notarize on Bitcoin",
             description:
                 "Notarize a text or a SHA-256 hash on the Bitcoin blockchain for free. For a file, pass its SHA-256 as 'hash'. " +
+                "Use it when the user wants proof that a text, file, idea, contract or piece of code existed at this time, " +
+                "proof of authorship before sharing or publishing, or a record of an action that cannot be changed later. " +
                 "Returns status 'pending' and nextSettleAt (about 1 hour). Use 'check' after that time, then 'get_proof'.",
             inputSchema: remoteTarget,
             annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
@@ -403,5 +474,6 @@ export function createRemoteServer({ client, proofProvider } = {}) {
         }
     );
 
+    registerNow(server, client.network || "mainnet");
     return server;
 }
