@@ -39,6 +39,8 @@ export function createStats({ dataDir = "", notary = null, repo = "yordank/BTCNo
         toolCalls: {}, // tool name -> calls
         callsByClient: {}, // client name -> tool calls
         toolUsers: {}, // user id -> { first, last, days, calls, client } (users who called a tool)
+        recent: [], // last events for the live feed: { at, kind, text, n }
+        lastActivityAt: null,
         mcpClients: {}, // client name (Claude, Cursor, ...) -> connects
         daily: {}, // "YYYY-MM-DD" -> { <DAY_KEYS>, mcpClients: {}, users: [ids] }
         users: [], // all-time unique users (salted hash of IP, 12 hex chars)
@@ -139,6 +141,22 @@ export function createStats({ dataDir = "", notary = null, repo = "yordank/BTCNo
         }
         u.calls++;
         if (client !== "unknown") u.client = client;
+        event("agent", `AI agent${client !== "unknown" ? ` (${client.slice(0, 30)})` : ""} called ${tool}`);
+        dirty = true;
+    }
+
+    // Live feed. The same event again within 10 minutes is merged (n++).
+    function event(kind, text, n = 1) {
+        const now = new Date().toISOString();
+        counters.lastActivityAt = now;
+        const last = counters.recent[0];
+        if (last && last.kind === kind && last.text === text && Date.now() - Date.parse(last.at) < 10 * 60_000) {
+            last.n += n;
+            last.at = now;
+        } else {
+            counters.recent.unshift({ at: now, kind, text, n });
+            counters.recent.length = Math.min(counters.recent.length, 30);
+        }
         dirty = true;
     }
 
@@ -158,7 +176,9 @@ export function createStats({ dataDir = "", notary = null, repo = "yordank/BTCNo
             if (isMcp && req.body?.method === "initialize") {
                 const name = clientName(req);
                 bump("mcpConnects");
-                bump(isBotClient(name) ? "botConnects" : "agentConnects");
+                const bot = isBotClient(name);
+                bump(bot ? "botConnects" : "agentConnects");
+                event(bot ? "catalog" : "connect", bot ? "AI catalog scanned the MCP server" : `AI client connected${name !== "unknown" ? ` (${name.slice(0, 30)})` : ""}`);
                 bumpClient(name);
                 lastClient.set(userId(req), name);
                 if (lastClient.size > 20_000) lastClient.delete(lastClient.keys().next().value);
@@ -167,10 +187,20 @@ export function createStats({ dataDir = "", notary = null, repo = "yordank/BTCNo
             if (p === "/mcp" || p.startsWith("/api/notary/") || p === "/api/opreturn") {
                 if (req.method === "POST" || req.method === "GET") seeUser(req);
             }
-            if (req.method === "POST" && p === "/api/notary/hash") bump("hashesSubmitted");
-            else if (req.method === "POST" && p === "/api/notary/hashes") bump("hashesSubmitted", Array.isArray(req.body?.hashes) ? req.body.hashes.length : 1);
-            else if (p.startsWith("/api/notary/verify/") || p.startsWith("/api/notary/proof/")) bump("checks");
-            else if (p.startsWith("/api/notary/prooffile/")) bump("proofDownloads");
+            if (req.method === "POST" && p === "/api/notary/hash") {
+                bump("hashesSubmitted");
+                event("hash", "hash queued for Bitcoin");
+            } else if (req.method === "POST" && p === "/api/notary/hashes") {
+                const n = Array.isArray(req.body?.hashes) ? req.body.hashes.length : 1;
+                bump("hashesSubmitted", n);
+                event("hash", "hash queued for Bitcoin", n);
+            } else if (p.startsWith("/api/notary/verify/") || p.startsWith("/api/notary/proof/")) {
+                bump("checks");
+                event("check", "proof checked");
+            } else if (p.startsWith("/api/notary/prooffile/")) {
+                bump("proofDownloads");
+                event("proof", "proof file downloaded");
+            }
             else if (req.method === "POST" && p === "/mcp" && req.body?.method === "tools/call") bump("mcpCalls");
             else if (req.method === "POST" && p === "/api/opreturn") bump("paidAnchors");
             else if (req.method === "POST" && p === "/api/ln/invoice") bump("lnInvoices");
@@ -245,13 +275,17 @@ export function createStats({ dataDir = "", notary = null, repo = "yordank/BTCNo
 
     // What /api/stats shows: counts only (no user ids, no salt).
     function publicUsage() {
-        const { daily, users, salt, toolUsers, ...totals } = counters;
+        const { daily, users, salt, toolUsers, recent, ...totals } = counters;
+        const names = Object.keys(counters.mcpClients);
         const tu = Object.values(toolUsers);
         const days = Object.keys(daily).sort().reverse().slice(0, 30);
         return {
             ...totals,
             mcpClients: { ...counters.mcpClients },
             uniqueUsers: userSet.size,
+            catalogs: names.filter(isBotClient).length, // AI catalogs / indexes that found the server
+            aiClients: names.filter((n) => !isBotClient(n) && n !== "unknown").length, // other MCP clients
+            recent: recent.map((e) => ({ ...e })),
             // Real use = someone called a tool (not only connected).
             real: {
                 users: tu.length, // users who called at least one tool
