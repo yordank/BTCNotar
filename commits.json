@@ -926,6 +926,14 @@
       "submittedAt": "2026-11-29T21:29:09.952Z",
       "status": "pending",
       "nextSettleAt": "2026-11-29T22:09:47.103Z"
+    },
+    "96c2a90f2f37e655a394e0c70cadb142d2fb58f3": {
+      "hash": "9e6eeb412cfda20b19660fbff9fd1c5f63867b473193e23d38ba6789ae81c6c2",
+      "subject": "x402: paid route for AI agents (USDC on Base), listed in the x402 Bazaar (#30)",
+      "date": "2026-11-29T23:34:49+02:00",
+      "submittedAt": "2026-11-29T21:35:06.767Z",
+      "status": "pending",
+      "nextSettleAt": "2026-11-29T22:09:47.103Z"
     }
   },
   "files": {}

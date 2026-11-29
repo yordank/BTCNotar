@@ -2,7 +2,7 @@
 
 The commits and files of this repository are anchored on the Bitcoin blockchain with [btcnotar](https://btcnotar.com).
 
-**78** commits · **0** files · **75** in a Bitcoin block · **4** Bitcoin transactions · updated 2026-11-29 21:29 UTC
+**79** commits · **0** files · **75** in a Bitcoin block · **4** Bitcoin transactions · updated 2026-11-29 21:35 UTC
 
 ## How to check a commit yourself
 
@@ -16,6 +16,7 @@ The commit object contains the tree, the parents, the author and the message, so
 
 | commit | date | message | status | Bitcoin tx | proof |
 |---|---|---|---|---|---|
+| [`96c2a90`](https://github.com/yordank/BTCNotar/commit/96c2a90f2f37e655a394e0c70cadb142d2fb58f3) | 2026-11-29 | x402: paid route for AI agents (USDC on Base), listed in the x402 Baza | 🕐 in queue |  |  |
 | [`88db262`](https://github.com/yordank/BTCNotar/commit/88db2624605202f5731f433fd5aa6d43eb970fa4) | 2026-11-29 | Stats: show Bitcoin confirmations, do not count catalog bots as real u | 🕐 in queue |  |  |
 | [`51c7b1f`](https://github.com/yordank/BTCNotar/commit/51c7b1f3d275eedee88b5a234d99f94eaa3e0d74) | 2026-11-29 | btcnotar 0.5.0: client.now(), MempoolProvider.fetchTip(), CLI 'now', d | 🕐 in queue |  |  |
 | [`2964438`](https://github.com/yordank/BTCNotar/commit/2964438d37fe434cf2ff13dacd679ce3461c2636) | 2026-11-29 | btcnotar-mcp 0.2.0 (now tool) + publish-npm workflow (#27) | 🕐 in queue |  |  |
