@@ -1,0 +1,116 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "BTCNotar API",
+    "version": "1.0.0",
+    "description": "Free Bitcoin timestamps. Send a SHA-256 hash; about once per hour all queued hashes are written to Bitcoin in one transaction (Merkle root in OP_RETURN). Then download a proof file that anyone can verify against the blockchain. No key, no account. Limit: 30 new hashes per minute per IP. For AI agents an MCP server is also available at https://www.btcnotar.com/mcp.",
+    "contact": { "url": "https://github.com/yordank/BTCNotar/issues" },
+    "license": { "name": "MIT" }
+  },
+  "servers": [{ "url": "https://www.btcnotar.com" }],
+  "externalDocs": { "url": "https://www.btcnotar.com/llms.txt" },
+  "paths": {
+    "/api/notary/hash": {
+      "post": {
+        "operationId": "notarizeHash",
+        "summary": "Queue one SHA-256 hash to be timestamped on Bitcoin",
+        "description": "Use when the user wants proof that some data (text, file, code, contract, idea) existed now. Hash the data locally with SHA-256 and send only the hash.",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "type": "object", "required": ["hashHex"], "properties": { "hashHex": { "$ref": "#/components/schemas/Hash" } } } } }
+        },
+        "responses": {
+          "200": { "description": "Queued or already notarized", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Status" } } } },
+          "400": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/notary/hashes": {
+      "post": {
+        "operationId": "notarizeHashes",
+        "summary": "Queue up to 100 SHA-256 hashes in one request",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "type": "object", "required": ["hashes"], "properties": { "hashes": { "type": "array", "maxItems": 100, "items": { "$ref": "#/components/schemas/Hash" } } } } } }
+        },
+        "responses": {
+          "200": {
+            "description": "One result per hash, same order",
+            "content": { "application/json": { "schema": { "type": "object", "properties": { "results": { "type": "array", "items": { "$ref": "#/components/schemas/Status" } } } } } }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/notary/verify/{hash}": {
+      "get": {
+        "operationId": "verifyHash",
+        "summary": "Check if a hash is on the Bitcoin blockchain",
+        "parameters": [{ "$ref": "#/components/parameters/HashPath" }],
+        "responses": {
+          "200": {
+            "description": "valid=true with txid and block when anchored; valid=false with reason (pending, unknown-hash, ...) otherwise",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "valid": { "type": "boolean" },
+                    "reason": { "type": "string" },
+                    "txid": { "type": "string" },
+                    "blockHeight": { "type": ["integer", "null"] },
+                    "blockTime": { "type": ["integer", "null"] },
+                    "confirmed": { "type": "boolean" },
+                    "nextSettleAt": { "type": "string", "format": "date-time" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notary/prooffile/{hash}": {
+      "get": {
+        "operationId": "getProofFile",
+        "summary": "Download the proof file (.btcnotar.json) for an anchored hash",
+        "description": "Give this JSON to the user to keep. It can be verified later with only the Bitcoin blockchain: npx btcnotar verify-file proof.json --doc <file>",
+        "parameters": [{ "$ref": "#/components/parameters/HashPath" }],
+        "responses": {
+          "200": { "description": "Proof file", "content": { "application/json": { "schema": { "type": "object" } } } },
+          "404": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/stats": {
+      "get": {
+        "operationId": "getStats",
+        "summary": "Public usage numbers",
+        "responses": { "200": { "description": "Stats", "content": { "application/json": { "schema": { "type": "object" } } } } }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Hash": { "type": "string", "pattern": "^[0-9a-fA-F]{64}$", "description": "SHA-256 hash, 64 hex characters" },
+      "Status": {
+        "type": "object",
+        "properties": {
+          "hash": { "type": "string" },
+          "status": { "type": "string", "enum": ["pending", "anchored"] },
+          "nextSettleAt": { "type": "string", "format": "date-time", "description": "When the queue goes to Bitcoin (about every hour)" },
+          "txid": { "type": "string" },
+          "error": { "type": "string" }
+        }
+      }
+    },
+    "parameters": {
+      "HashPath": { "name": "hash", "in": "path", "required": true, "schema": { "$ref": "#/components/schemas/Hash" } }
+    },
+    "responses": {
+      "Error": { "description": "Error", "content": { "application/json": { "schema": { "type": "object", "properties": { "error": { "type": "string" } } } } } }
+    }
+  }
+}

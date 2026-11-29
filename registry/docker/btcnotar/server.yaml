@@ -1,0 +1,17 @@
+name: btcnotar
+type: remote
+meta:
+  category: productivity
+  tags:
+    - bitcoin
+    - timestamp
+    - notarization
+    - proof
+    - remote
+about:
+  title: BTCNotar
+  description: Free Bitcoin timestamps. Notarize texts and file hashes, verify proofs, get the current time with the latest Bitcoin block.
+  icon: https://www.btcnotar.com/icon.png
+remote:
+  transport_type: streamable-http
+  url: https://www.btcnotar.com/mcp
