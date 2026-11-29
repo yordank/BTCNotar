@@ -1,0 +1,66 @@
+name: publish-mcp
+
+# Publishes btcnotar-mcp to npm and then to the official MCP Registry.
+# Run it: push a tag like mcp-v0.1.0, or start it by hand (Actions -> publish-mcp -> Run workflow).
+# Needs one repo secret: NPM_TOKEN (npm "Automation" token).
+# The MCP Registry login uses GitHub OIDC, so no other secret is needed.
+
+on:
+  push:
+    tags:
+      - "mcp-v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          registry-url: https://registry.npmjs.org
+
+      - name: Install
+        run: npm ci --workspace btcnotar --workspace btcnotar-mcp --include-workspace-root=false
+
+      - name: Test
+        run: npm test --workspace btcnotar-mcp
+
+      - name: Check versions match (package.json = server.json)
+        working-directory: packages/btcnotar-mcp
+        run: |
+          PKG=$(node -p "require('./package.json').version")
+          SRV=$(node -p "require('./server.json').version")
+          SRVPKG=$(node -p "require('./server.json').packages[0].version")
+          echo "package.json=$PKG server.json=$SRV packages[0]=$SRVPKG"
+          [ "$PKG" = "$SRV" ] && [ "$PKG" = "$SRVPKG" ] || { echo "Versions differ"; exit 1; }
+
+      - name: Publish to npm (skip if this version is already there)
+        working-directory: packages/btcnotar-mcp
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          PKG=$(node -p "require('./package.json').version")
+          if npm view "btcnotar-mcp@$PKG" version >/dev/null 2>&1; then
+            echo "btcnotar-mcp@$PKG already on npm"
+          else
+            npm publish --access public --provenance
+          fi
+
+      - name: Install mcp-publisher
+        run: |
+          curl -sL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_linux_amd64.tar.gz" | tar xz mcp-publisher
+          ./mcp-publisher --help | head -3
+
+      - name: Publish to MCP Registry
+        run: |
+          ./mcp-publisher login github-oidc
+          cd packages/btcnotar-mcp
+          ../../mcp-publisher publish
