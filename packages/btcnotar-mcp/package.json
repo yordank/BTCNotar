@@ -1,6 +1,6 @@
 {
   "name": "btcnotar-mcp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "mcpName": "io.github.yordank/btcnotar",
   "description": "MCP server for btcnotar: let AI agents (Claude, Cursor, ...) notarize texts and files on the Bitcoin blockchain for free, and verify proofs.",
   "type": "module",

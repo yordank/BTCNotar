@@ -1,0 +1,51 @@
+name: publish-npm
+
+# Publishes a Node.js package from packages/ to npm.
+# Run it by hand: Actions -> publish-npm -> Run workflow -> choose the package.
+# Needs the repo secret NPM_TOKEN (npm token with "Read and write" for all packages).
+# If this version is already on npm, nothing is published.
+
+on:
+  workflow_dispatch:
+    inputs:
+      package:
+        description: "Package to publish"
+        type: choice
+        options: [btcnotar-mcp, btcnotar]
+        default: btcnotar-mcp
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          registry-url: https://registry.npmjs.org
+
+      - name: Install
+        run: npm ci
+
+      - name: Test
+        run: npm test --workspace "${{ inputs.package }}"
+
+      - name: Publish
+        working-directory: packages/${{ inputs.package }}
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          NAME=$(node -p "require('./package.json').name")
+          VER=$(node -p "require('./package.json').version")
+          if npm view "$NAME@$VER" version >/dev/null 2>&1; then
+            echo "$NAME@$VER is already on npm, nothing to do"
+          else
+            npm publish --access public --provenance
+            echo "published $NAME@$VER"
+          fi
