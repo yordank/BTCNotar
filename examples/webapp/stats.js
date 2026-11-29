@@ -16,7 +16,11 @@ const STATS_TTL_MS = 30 * 1000;
 const KEEP_DAYS = 120; // daily rows kept in stats.json
 const MAX_USERS = 100_000; // cap for the all-time unique users list
 
-const DAY_KEYS = ["hashesSubmitted", "checks", "proofDownloads", "mcpCalls", "mcpConnects", "paidAnchors"];
+const DAY_KEYS = ["hashesSubmitted", "checks", "proofDownloads", "mcpCalls", "mcpConnects", "agentConnects", "botConnects", "paidAnchors"];
+
+// MCP clients that only look at the server (catalogs, crawlers, health checks).
+const BOT_RE = /probe|scan|check|catalog|index|crawl|bot\b|bot\/|directory|registry|snapshot|review|grader|observer|collector|scout|status|monitor|inspector|test|validator|explore/i;
+export const isBotClient = (name) => BOT_RE.test(String(name || ""));
 
 export function createStats({ dataDir = "", notary = null, repo = "yordank/BTCNotar", npmPackages = ["btcnotar", "btcnotar-mcp"], pypiPackage = "btcnotar" } = {}) {
     const file = path.join(dataDir || "./.data", "stats.json");
@@ -30,6 +34,11 @@ export function createStats({ dataDir = "", notary = null, repo = "yordank/BTCNo
         paidAnchors: 0, // /api/opreturn (Lightning)
         lnInvoices: 0, // /api/ln/invoice
         mcpConnects: 0, // POST /mcp "initialize" (an agent connected)
+        agentConnects: 0, // initialize from a client that is not a known bot
+        botConnects: 0, // initialize from catalogs / crawlers / health checks
+        toolCalls: {}, // tool name -> calls
+        callsByClient: {}, // client name -> tool calls
+        toolUsers: {}, // user id -> { first, last, days, calls, client } (users who called a tool)
         mcpClients: {}, // client name (Claude, Cursor, ...) -> connects
         daily: {}, // "YYYY-MM-DD" -> { <DAY_KEYS>, mcpClients: {}, users: [ids] }
         users: [], // all-time unique users (salted hash of IP, 12 hex chars)
@@ -96,7 +105,40 @@ export function createStats({ dataDir = "", notary = null, repo = "yordank/BTCNo
 
     function bump(key, n = 1) {
         counters[key] = (counters[key] || 0) + n;
-        if (DAY_KEYS.includes(key)) dayRow()[key] += n;
+        if (DAY_KEYS.includes(key)) {
+            const row = dayRow();
+            row[key] = (row[key] || 0) + n;
+        }
+        dirty = true;
+    }
+
+    // The remote server is stateless: remember the client name per user from "initialize".
+    const lastClient = new Map();
+
+    function toolCall(req) {
+        const id = userId(req);
+        const day = today();
+        const tool = String(req.body?.params?.name || "unknown").slice(0, 40);
+        const client = lastClient.get(id) || "unknown";
+        const row = dayRow(day);
+        counters.toolCalls[tool] = (counters.toolCalls[tool] || 0) + 1;
+        counters.callsByClient[client] = (counters.callsByClient[client] || 0) + 1;
+        row.toolCalls ||= {};
+        row.toolCalls[tool] = (row.toolCalls[tool] || 0) + 1;
+        row.callsByClient ||= {};
+        row.callsByClient[client] = (row.callsByClient[client] || 0) + 1;
+        row.toolUsers ||= [];
+        if (!row.toolUsers.includes(id)) row.toolUsers.push(id);
+        let u = counters.toolUsers[id];
+        if (!u) {
+            if (Object.keys(counters.toolUsers).length >= MAX_USERS) return;
+            u = counters.toolUsers[id] = { first: day, last: day, days: 1, calls: 0, client };
+        } else if (u.last !== day) {
+            u.days++;
+            u.last = day;
+        }
+        u.calls++;
+        if (client !== "unknown") u.client = client;
         dirty = true;
     }
 
@@ -114,9 +156,14 @@ export function createStats({ dataDir = "", notary = null, repo = "yordank/BTCNo
             const p = req.path;
             const isMcp = req.method === "POST" && p === "/mcp";
             if (isMcp && req.body?.method === "initialize") {
+                const name = clientName(req);
                 bump("mcpConnects");
-                bumpClient(clientName(req));
+                bump(isBotClient(name) ? "botConnects" : "agentConnects");
+                bumpClient(name);
+                lastClient.set(userId(req), name);
+                if (lastClient.size > 20_000) lastClient.delete(lastClient.keys().next().value);
             }
+            if (isMcp && req.body?.method === "tools/call") toolCall(req);
             if (p === "/mcp" || p.startsWith("/api/notary/") || p === "/api/opreturn") {
                 if (req.method === "POST" || req.method === "GET") seeUser(req);
             }
@@ -198,15 +245,35 @@ export function createStats({ dataDir = "", notary = null, repo = "yordank/BTCNo
 
     // What /api/stats shows: counts only (no user ids, no salt).
     function publicUsage() {
-        const { daily, users, salt, ...totals } = counters;
+        const { daily, users, salt, toolUsers, ...totals } = counters;
+        const tu = Object.values(toolUsers);
         const days = Object.keys(daily).sort().reverse().slice(0, 30);
         return {
             ...totals,
             mcpClients: { ...counters.mcpClients },
             uniqueUsers: userSet.size,
+            // Real use = someone called a tool (not only connected).
+            real: {
+                users: tu.length, // users who called at least one tool
+                returningUsers: tu.filter((u) => u.days >= 2).length, // called tools on 2+ different days
+                toolCalls: { ...counters.toolCalls },
+                byClient: { ...counters.callsByClient },
+                topUsers: tu
+                    .sort((x, y) => y.calls - x.calls)
+                    .slice(0, 10)
+                    .map((u) => ({ client: u.client, calls: u.calls, days: u.days, first: u.first, last: u.last })),
+            },
             daily: days.map((d) => {
-                const { users: u, mcpClients, ...nums } = daily[d];
-                return { date: d, ...nums, users: u.length, mcpClients: { ...mcpClients } };
+                const { users: u, mcpClients, toolUsers: tus, toolCalls, callsByClient, ...nums } = daily[d];
+                return {
+                    date: d,
+                    ...nums,
+                    users: u.length,
+                    realUsers: (tus || []).length,
+                    toolCalls: { ...(toolCalls || {}) },
+                    callsByClient: { ...(callsByClient || {}) },
+                    mcpClients: { ...mcpClients },
+                };
             }),
         };
     }
