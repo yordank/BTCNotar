@@ -872,24 +872,44 @@
       "subject": "MCP: add 'now' tool (current time + latest Bitcoin block), clearer notarize descriptions (#24)",
       "date": "2026-11-29T21:32:38+02:00",
       "submittedAt": "2026-11-29T19:32:47.578Z",
-      "status": "pending",
-      "nextSettleAt": "2026-11-29T20:32:47.526Z"
+      "status": "anchored",
+      "nextSettleAt": "2026-11-29T20:32:47.526Z",
+      "txid": "5fb0112df0ab4fad9b19ed7272cb12beeafc56de113c4ccfc43b9a901438308a",
+      "blockHeight": 978113,
+      "blockTime": 1795985134,
+      "confirmed": true
     },
     "2109d355f0e81058c28f6660722ed027e2d6fa06": {
       "hash": "75b8920ae5649eb71553bcb8c3f745734d6536d8fd389a13dffb0afa92b19ba9",
       "subject": "Landing page: live activity feed and AI reach numbers (#25)",
       "date": "2026-11-29T21:39:46+02:00",
       "submittedAt": "2026-11-29T19:39:55.193Z",
-      "status": "pending",
-      "nextSettleAt": "2026-11-29T20:32:47.526Z"
+      "status": "anchored",
+      "nextSettleAt": "2026-11-29T20:32:47.526Z",
+      "txid": "5fb0112df0ab4fad9b19ed7272cb12beeafc56de113c4ccfc43b9a901438308a",
+      "blockHeight": 978113,
+      "blockTime": 1795985134,
+      "confirmed": true
     },
     "f5aadf285b72dd693d5ee7233694a87cd6b0b2ef": {
       "hash": "52eaeff726710b049ad4d12d58c1f472bc06a689590bb6a7d89737064a4b7a98",
       "subject": "Agents: OpenAPI spec at /openapi.json, Docker MCP Catalog entry (registry/docker) (#26)",
       "date": "2026-11-29T21:43:38+02:00",
       "submittedAt": "2026-11-29T19:43:56.255Z",
+      "status": "anchored",
+      "nextSettleAt": "2026-11-29T20:32:47.526Z",
+      "txid": "5fb0112df0ab4fad9b19ed7272cb12beeafc56de113c4ccfc43b9a901438308a",
+      "blockHeight": 978113,
+      "blockTime": 1795985134,
+      "confirmed": true
+    },
+    "2964438d37fe434cf2ff13dacd679ce3461c2636": {
+      "hash": "e0cc4836ac462e32107dd0a28f9baf1ea28c483b46cbbc0c0f1429e8eae6f789",
+      "subject": "btcnotar-mcp 0.2.0 (now tool) + publish-npm workflow (#27)",
+      "date": "2026-11-29T23:09:34+02:00",
+      "submittedAt": "2026-11-29T21:09:47.169Z",
       "status": "pending",
-      "nextSettleAt": "2026-11-29T20:32:47.526Z"
+      "nextSettleAt": "2026-11-29T22:09:47.103Z"
     }
   },
   "files": {}
