@@ -727,38 +727,48 @@
       "hash": "5bb5fb568bd41762554f6ddbf1e91791f4a23bdb5a059d0882f1ef13f58b0149",
       "subject": "Add workflow to publish btcnotar-mcp to npm and the MCP Registry",
       "date": "2026-11-29T16:41:58+02:00",
-      "status": "unknown",
-      "nextSettleAt": "2026-11-29T18:56:37.116Z"
+      "submittedAt": "2026-11-29T18:26:20.694Z",
+      "status": "pending",
+      "nextSettleAt": "2026-11-29T19:26:20.626Z"
     },
     "237b3fa39efd7ed740682a23ce1f37a050deac68": {
       "hash": "d009c61b6dce32c5533803154a62bb8f6ea61996dcf1f8378213c626eddc12af",
       "subject": "Merge pull request #13 from yordank/publish-mcp-registry",
       "date": "2026-11-29T19:41:17+02:00",
-      "status": "unknown",
-      "nextSettleAt": "2026-11-29T18:56:37.116Z"
+      "submittedAt": "2026-11-29T18:26:20.694Z",
+      "status": "pending",
+      "nextSettleAt": "2026-11-29T19:26:20.626Z"
     },
     "a5982b7ce953e6cb7217f91ee3ab0651d94b5f87": {
       "hash": "98817691362aea45ea32dac874ed96beb2ef3b3ac8b27d1a6d8c620eb97e1082",
       "subject": "MCP Registry: publish the remote server (Railway URL) instead of the npm package (#14)",
       "date": "2026-11-29T19:55:31+02:00",
-      "submittedAt": "2026-11-29T18:17:28.477Z",
-      "status": "pending",
+      "status": "unknown",
       "nextSettleAt": "2026-11-29T19:17:28.380Z"
     },
     "3a682cfe64ba44eb7c7ece89dd3bc86238737452": {
       "hash": "f7199306de19beb26c0e919c3e5696ca6a828614ee288df39ba3a6ee2582a123",
       "subject": "server.json: shorten description to fit the 100-char registry limit (#15)",
       "date": "2026-11-29T19:56:22+02:00",
-      "status": "unknown",
-      "nextSettleAt": "2026-11-29T18:56:37.116Z"
+      "submittedAt": "2026-11-29T18:26:20.694Z",
+      "status": "pending",
+      "nextSettleAt": "2026-11-29T19:26:20.626Z"
     },
     "cfbc5de7cd3f176f56ef485e90d1516810b0331b": {
       "hash": "42573c7687876d06b0968d1095e7df84a924a66e1dccd9436fb5bc9f7e8d07f1",
       "subject": "Stats: daily numbers, unique users, MCP client names (#16)",
       "date": "2026-11-29T20:17:10+02:00",
-      "submittedAt": "2026-11-29T18:17:28.478Z",
-      "status": "pending",
+      "status": "unknown",
       "nextSettleAt": "2026-11-29T19:17:28.380Z"
+    },
+    "75cbfd8876a7c3bb2cc872bcdde01462142251a0": {
+      "hash": "277ccc1b6dc8394faf76827183c7e911e3ef3d50f3a5cd1c634b239ed0a1dd14",
+      "subject": "notarize-commits: use yordank/btcnotar-action (#17)",
+      "date": "2026-11-29T20:26:12+02:00",
+      "submittedAt": "2026-11-29T18:26:20.694Z",
+      "status": "pending",
+      "nextSettleAt": "2026-11-29T19:26:20.626Z"
     }
-  }
+  },
+  "files": {}
 }
