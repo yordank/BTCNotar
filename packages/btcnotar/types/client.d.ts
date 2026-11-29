@@ -30,6 +30,23 @@ export interface ChainProvider {
     fetchUtxos?(address: string): Promise<Utxo[]>;
     fetchFeeRateSatVb?(): Promise<number>;
     broadcastTx?(rawHex: string): Promise<string>;
+    fetchTip?(): Promise<ChainTip>;
+}
+
+/** Latest block, from a provider's fetchTip(). time = unix seconds. */
+export interface ChainTip {
+    height: number;
+    hash: string;
+    time: number;
+}
+
+/** Result of client.now(). */
+export interface NowResult {
+    utc: string;
+    date: string;
+    unix: number;
+    bitcoin: { network: Network; height: number; hash: string; blockTime: string; url: string } | null;
+    bitcoinError?: string;
 }
 
 export declare class MempoolProvider implements ChainProvider {
@@ -41,6 +58,7 @@ export declare class MempoolProvider implements ChainProvider {
     fetchFeeRateSatVb(): Promise<number>;
     broadcastTx(rawHex: string): Promise<string>;
     fetchTransaction(txid: string): Promise<ChainTx | null>;
+    fetchTip(): Promise<ChainTip>;
 }
 
 /** Proof record from a server or notary. */
@@ -145,6 +163,8 @@ export declare class BTCNotarClient {
     waitForProof(hash: string, options?: WaitOptions): Promise<ProofRecord>;
     downloadProof(hash: string): Promise<ProofFile>;
     saveProof(hash: string, filePath: string): Promise<ProofFile>;
+    /** Current time + latest Bitcoin block (from the chain provider). */
+    now(): Promise<NowResult>;
 }
 
 export declare function verifyProof(

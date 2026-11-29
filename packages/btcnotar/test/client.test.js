@@ -94,7 +94,7 @@ test("client rejects bad hashes before calling the server", async () => {
 });
 
 test("client uses the free public server when no serverUrl is given", () => {
-    assert.equal(new BTCNotarClient().serverUrl, "https://proofofexistance-production.up.railway.app");
+    assert.equal(new BTCNotarClient().serverUrl, "https://www.btcnotar.com");
     assert.equal(new BTCNotarClient({ serverUrl: "http://x/" }).serverUrl, "http://x");
 });
 
@@ -106,4 +106,21 @@ test("client: clear error when the server can't be reached", async () => {
     await new Promise((r) => tmp.close(r));
     const client = new BTCNotarClient({ serverUrl: `http://127.0.0.1:${port}`, timeoutMs: 2000 });
     await assert.rejects(() => client.submit(sha256Hex("x")), /cannot reach btcnotar server http:\/\/127\.0\.0\.1:\d+ \(ECONNREFUSED\)/);
+});
+
+test("client.now(): time + latest block from the provider", async () => {
+    const provider = { fetchTransaction: async () => null, fetchTip: async () => ({ height: 900123, hash: "ab".repeat(32), time: 1790000000 }) };
+    const r = await new BTCNotarClient({ serverUrl: "http://127.0.0.1:1", provider }).now();
+    assert.match(r.utc, /^\d{4}-\d\d-\d\dT/);
+    assert.equal(r.date, r.utc.slice(0, 10));
+    assert.equal(r.bitcoin.height, 900123);
+    assert.equal(r.bitcoin.blockTime, new Date(1790000000 * 1000).toISOString());
+    assert.equal(r.bitcoin.url, "https://mempool.space/block/" + "ab".repeat(32));
+});
+
+test("client.now(): no block when the provider fails", async () => {
+    const provider = { fetchTransaction: async () => null, fetchTip: async () => { throw new Error("down"); } };
+    const r = await new BTCNotarClient({ serverUrl: "http://127.0.0.1:1", provider }).now();
+    assert.equal(r.bitcoin, null);
+    assert.match(r.bitcoinError, /down/);
 });

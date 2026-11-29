@@ -135,6 +135,13 @@ export class MempoolProvider {
         return String(txid).trim();
     }
 
+    /** Latest block: { height, hash, time } (time = unix seconds from the block header). */
+    async fetchTip() {
+        const hash = String(await this._get(`/blocks/tip/hash`)).trim();
+        const block = await this._get(`/block/${hash}`);
+        return { height: block.height, hash, time: block.timestamp };
+    }
+
     /**
      * Normalized transaction lookup: { txid, confirmed, blockHeight,
      * blockHash, blockTime, vout: [{ scriptpubkey, value }] }.
