@@ -794,6 +794,14 @@
       "submittedAt": "2026-11-29T18:51:47.241Z",
       "status": "pending",
       "nextSettleAt": "2026-11-29T19:26:20.626Z"
+    },
+    "d3fe41a8b4dc5910aef1a2b2a307417a9d6b8088": {
+      "hash": "94f9e4cdc164b27c3999a3b37bfe538a8d4d6325c9e708110401f5ea3374f04b",
+      "subject": "Use www.btcnotar.com for the remote MCP (registry 0.1.1, llms.txt, skill, card) (#21)",
+      "date": "2026-11-29T20:57:21+02:00",
+      "submittedAt": "2026-11-29T18:57:31.453Z",
+      "status": "pending",
+      "nextSettleAt": "2026-11-29T19:26:20.626Z"
     }
   },
   "files": {}
