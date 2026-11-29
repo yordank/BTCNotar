@@ -786,6 +786,14 @@
       "submittedAt": "2026-11-29T18:45:25.379Z",
       "status": "pending",
       "nextSettleAt": "2026-11-29T19:26:20.626Z"
+    },
+    "a8317dccacfdaa940bdcddfd97673df727f763ca": {
+      "hash": "c8c2007b1955c7f2120d354d387ce2485e910546e0d1eeb591f5f7c944493d55",
+      "subject": "MCP: mark notarize tools as not destructive (they only add a hash) (#20)",
+      "date": "2026-11-29T20:51:37+02:00",
+      "submittedAt": "2026-11-29T18:51:47.241Z",
+      "status": "pending",
+      "nextSettleAt": "2026-11-29T19:26:20.626Z"
     }
   },
   "files": {}
