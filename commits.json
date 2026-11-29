@@ -722,6 +722,22 @@
       "blockHeight": 976931,
       "blockTime": 1795280570,
       "confirmed": true
+    },
+    "00998386f32bf5eb7e9de1415280303f238ddac2": {
+      "hash": "5bb5fb568bd41762554f6ddbf1e91791f4a23bdb5a059d0882f1ef13f58b0149",
+      "subject": "Add workflow to publish btcnotar-mcp to npm and the MCP Registry",
+      "date": "2026-11-29T16:41:58+02:00",
+      "submittedAt": "2026-11-29T17:41:26.407Z",
+      "status": "pending",
+      "nextSettleAt": "2026-11-29T18:41:26.345Z"
+    },
+    "237b3fa39efd7ed740682a23ce1f37a050deac68": {
+      "hash": "d009c61b6dce32c5533803154a62bb8f6ea61996dcf1f8378213c626eddc12af",
+      "subject": "Merge pull request #13 from yordank/publish-mcp-registry",
+      "date": "2026-11-29T19:41:17+02:00",
+      "submittedAt": "2026-11-29T17:41:26.407Z",
+      "status": "pending",
+      "nextSettleAt": "2026-11-29T18:41:26.345Z"
     }
   }
 }
