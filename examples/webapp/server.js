@@ -158,7 +158,7 @@ app.get("/api/stats", stats.handler);
 
 // MCP Server Card for agents and MCP clients (/.well-known/mcp/server-card.json).
 // PUBLIC_URL = the address where POST /mcp works (btcnotar.com is only a front page).
-const PUBLIC_URL = (process.env.PUBLIC_URL || "https://proofofexistance-production.up.railway.app").replace(/\/+$/, "");
+const PUBLIC_URL = (process.env.PUBLIC_URL || "https://www.btcnotar.com").replace(/\/+$/, "");
 mountDiscovery(app, { baseUrl: () => PUBLIC_URL });
 
 function requireNotary(res) {

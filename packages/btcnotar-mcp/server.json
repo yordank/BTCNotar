@@ -9,11 +9,11 @@
     "source": "github",
     "subfolder": "packages/btcnotar-mcp"
   },
-  "version": "0.1.0",
+  "version": "0.1.1",
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://proofofexistance-production.up.railway.app/mcp"
+      "url": "https://www.btcnotar.com/mcp"
     }
   ]
 }

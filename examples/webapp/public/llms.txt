@@ -8,17 +8,17 @@ How it works: hashes are collected in a queue, about once per hour they go into 
 
 ## For AI agents: MCP (easiest)
 
-- Remote MCP server (Streamable HTTP, no auth): https://proofofexistance-production.up.railway.app/mcp
+- Remote MCP server (Streamable HTTP, no auth): https://www.btcnotar.com/mcp
 - Tools: `hash`, `notarize`, `notarize_many`, `check`, `get_proof`, `verify_proof`
 - Flow: `notarize` -> wait about 1 hour -> `check` -> `get_proof` (give the JSON to the user to keep)
 - Files: compute SHA-256 locally and pass the hash. Never upload the file.
-- Server card: https://proofofexistance-production.up.railway.app/.well-known/mcp/server-card.json
+- Server card: https://www.btcnotar.com/.well-known/mcp/server-card.json
 - Official MCP Registry name: `io.github.yordank/btcnotar`
 - Local MCP (can read files): `npx -y btcnotar-mcp`
 
 ## HTTP API
 
-Base: https://proofofexistance-production.up.railway.app
+Base: https://www.btcnotar.com
 
 - `POST /api/notary/hash` body `{"hashHex": "<64 hex>"}` -> queue one hash
 - `POST /api/notary/hashes` body `{"hashes": ["<64 hex>", ...]}` -> queue up to 100 hashes, one result per hash
