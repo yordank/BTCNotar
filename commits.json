@@ -802,6 +802,14 @@
       "submittedAt": "2026-11-29T18:57:31.453Z",
       "status": "pending",
       "nextSettleAt": "2026-11-29T19:26:20.626Z"
+    },
+    "742844cc8377f0fabc8743302b1cabc40da5c9dd": {
+      "hash": "17fdd22d8b745bd45b36afaa98ad2aa030a0fee587a8e752b036dc4e6e6b678c",
+      "subject": "Add privacy policy page and square icon (for connector directories) (#22)",
+      "date": "2026-11-29T21:00:06+02:00",
+      "submittedAt": "2026-11-29T19:00:15.414Z",
+      "status": "pending",
+      "nextSettleAt": "2026-11-29T19:26:20.626Z"
     }
   },
   "files": {}

@@ -2,7 +2,7 @@
 
 The commits and files of this repository are anchored on the Bitcoin blockchain with [btcnotar](https://btcnotar.com).
 
-**70** commits · **0** files · **60** in a Bitcoin block · **2** Bitcoin transactions · updated 2026-11-29 18:57 UTC
+**71** commits · **0** files · **60** in a Bitcoin block · **2** Bitcoin transactions · updated 2026-11-29 19:00 UTC
 
 ## How to check a commit yourself
 
@@ -16,6 +16,7 @@ The commit object contains the tree, the parents, the author and the message, so
 
 | commit | date | message | status | Bitcoin tx | proof |
 |---|---|---|---|---|---|
+| [`742844c`](https://github.com/yordank/BTCNotar/commit/742844cc8377f0fabc8743302b1cabc40da5c9dd) | 2026-11-29 | Add privacy policy page and square icon (for connector directories) (# | 🕐 in queue |  |  |
 | [`d3fe41a`](https://github.com/yordank/BTCNotar/commit/d3fe41a8b4dc5910aef1a2b2a307417a9d6b8088) | 2026-11-29 | Use www.btcnotar.com for the remote MCP (registry 0.1.1, llms.txt, ski | 🕐 in queue |  |  |
 | [`a8317dc`](https://github.com/yordank/BTCNotar/commit/a8317dccacfdaa940bdcddfd97673df727f763ca) | 2026-11-29 | MCP: mark notarize tools as not destructive (they only add a hash) (#2 | 🕐 in queue |  |  |
 | [`6173b3b`](https://github.com/yordank/BTCNotar/commit/6173b3b6c9c6c6d15e8003ac7f06407954cd2077) | 2026-11-29 | Agent discovery: llms.txt, MCP server card, btcnotar skill (#19) | 🕐 in queue |  |  |
