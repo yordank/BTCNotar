@@ -1,9 +1,8 @@
 name: publish-mcp
 
-# Publishes btcnotar-mcp to npm and then to the official MCP Registry.
+# Publishes the remote BTCNotar MCP server (URL in server.json) to the official MCP Registry.
 # Run it: push a tag like mcp-v0.1.0, or start it by hand (Actions -> publish-mcp -> Run workflow).
-# Needs one repo secret: NPM_TOKEN (npm "Automation" token).
-# The MCP Registry login uses GitHub OIDC, so no other secret is needed.
+# The MCP Registry login uses GitHub OIDC, so no secret is needed.
 
 on:
   push:
@@ -25,7 +24,6 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          registry-url: https://registry.npmjs.org
 
       - name: Install
         run: npm ci --workspace btcnotar --workspace btcnotar-mcp --include-workspace-root=false
@@ -33,26 +31,15 @@ jobs:
       - name: Test
         run: npm test --workspace btcnotar-mcp
 
-      - name: Check versions match (package.json = server.json)
+      - name: Check the remote MCP URL answers
         working-directory: packages/btcnotar-mcp
         run: |
-          PKG=$(node -p "require('./package.json').version")
-          SRV=$(node -p "require('./server.json').version")
-          SRVPKG=$(node -p "require('./server.json').packages[0].version")
-          echo "package.json=$PKG server.json=$SRV packages[0]=$SRVPKG"
-          [ "$PKG" = "$SRV" ] && [ "$PKG" = "$SRVPKG" ] || { echo "Versions differ"; exit 1; }
-
-      - name: Publish to npm (skip if this version is already there)
-        working-directory: packages/btcnotar-mcp
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: |
-          PKG=$(node -p "require('./package.json').version")
-          if npm view "btcnotar-mcp@$PKG" version >/dev/null 2>&1; then
-            echo "btcnotar-mcp@$PKG already on npm"
-          else
-            npm publish --access public --provenance
-          fi
+          URL=$(node -p "require('./server.json').remotes[0].url")
+          CODE=$(curl -s -o /tmp/r.txt -w "%{http_code}" -X POST "$URL" \
+            -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
+            -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}')
+          echo "$URL -> $CODE"; head -c 300 /tmp/r.txt; echo
+          [ "$CODE" = "200" ] || exit 1
 
       - name: Install mcp-publisher
         run: |
