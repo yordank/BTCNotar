@@ -8,7 +8,7 @@ export { sha256Hex, sha256File };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** The free public BTCNotar server (used when no serverUrl is given). */
-export const DEFAULT_SERVER_URL = "https://proofofexistance-production.up.railway.app";
+export const DEFAULT_SERVER_URL = "https://www.btcnotar.com";
 
 function checkHash(hashHex) {
     const hash = String(hashHex || "").trim().toLowerCase();
@@ -34,6 +34,30 @@ export class BTCNotarClient {
         this.network = network;
         this.provider = provider || new MempoolProvider({ network });
         this.timeoutMs = timeoutMs;
+    }
+
+    /**
+     * Current time (UTC) + the latest Bitcoin block, read from the chain provider (not from the server).
+     * Anything that contains this block hash was made after that block.
+     * If the provider cannot be reached, `bitcoin` is null and `bitcoinError` says why.
+     */
+    async now() {
+        const d = new Date();
+        const out = { utc: d.toISOString(), date: d.toISOString().slice(0, 10), unix: Math.floor(d.getTime() / 1000), bitcoin: null };
+        try {
+            if (typeof this.provider.fetchTip !== "function") throw new Error("provider has no fetchTip()");
+            const tip = await this.provider.fetchTip();
+            out.bitcoin = {
+                network: this.network,
+                height: tip.height,
+                hash: tip.hash,
+                blockTime: new Date(tip.time * 1000).toISOString(),
+                url: this.network === "mainnet" ? `https://mempool.space/block/${tip.hash}` : `https://mempool.space/${this.network}/block/${tip.hash}`,
+            };
+        } catch (e) {
+            out.bitcoinError = String(e?.message || e);
+        }
+        return out;
     }
 
     /** Call the server. Returns { status, data } for any HTTP status (no throw on 4xx/5xx). */

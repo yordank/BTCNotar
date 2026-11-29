@@ -145,6 +145,7 @@ npx btcnotar submit --file contract.pdf
 npx btcnotar wait   --file contract.pdf
 npx btcnotar save   --file contract.pdf            # -> contract.pdf.btcnotar.json
 npx btcnotar verify-file contract.pdf.btcnotar.json --doc contract.pdf
+npx btcnotar now                                 # current time + latest Bitcoin block
 ```
 
 Keep the proof file next to the document. If one of them is lost or changed, the proof is gone.
@@ -252,6 +253,7 @@ import { BTCNotarClient, sha256File, verifyProofFile } from "btcnotar/client";
 - `waitForProof(hash, { intervalMs, timeoutMs, confirmed, onUpdate })` — wait until the hash is in a transaction (with `confirmed: true` — in a block). Default: check every minute, give up after 3 hours
 - `downloadProof(hash)` — proof file object (see below)
 - `saveProof(hash, filePath)` — download the proof and save it as JSON
+- `now()` — current time (UTC) + the latest Bitcoin block (height, hash, time), read from the chain
 
 ### `verifyProofFile(fileOrObject, { file, hash, provider }?)`
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0
+
+- Default server is now `https://www.btcnotar.com` (the old Railway address still works)
+- New: `client.now()` — current time + the latest Bitcoin block (height, hash, time)
+- New: `MempoolProvider.fetchTip()`
+- CLI: `btcnotar now`
+
 ## 0.4.0
 
 - Safer `settle()`: the signed transaction and proofs are saved before sending; resent after a crash; hashes go back to the queue if the network rejects the tx

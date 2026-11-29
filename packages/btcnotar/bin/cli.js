@@ -19,6 +19,8 @@ Free public server (no key, no bitcoin needed):
   btcnotar save <hash|text> [out.json]
                                Download the proof and save it (default: <hash>.btcnotar.json)
 
+  btcnotar now                 Current time (UTC) + the latest Bitcoin block
+
   Instead of <hash|text> you can use --file <path> (the file is hashed locally).
 
 Verify a saved proof file (no server needed, only the blockchain):
@@ -95,6 +97,13 @@ async function main() {
         const out = await verifyProofFile(proofPath, { file: doc, provider });
         console.log(JSON.stringify(out, null, 2));
         process.exit(out.valid ? 0 : 1);
+        return;
+    }
+
+    if (cmd === "now") {
+        const r = await buildClient(args).now();
+        console.log(JSON.stringify(r, null, 2));
+        if (!r.bitcoin) process.exitCode = 1;
         return;
     }
 
