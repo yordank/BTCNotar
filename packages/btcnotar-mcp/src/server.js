@@ -117,7 +117,7 @@ export function createServer({ client = clientFromEnv(), proofProvider = proofPr
                 "Notarize a text, a file or a SHA-256 hash on the Bitcoin blockchain for free. Only the hash is sent. " +
                 "Returns status 'pending' and nextSettleAt (about 1 hour). Use 'check' after that time, then 'save_proof'.",
             inputSchema: target,
-            annotations: { readOnlyHint: false, idempotentHint: true, openWorldHint: true },
+            annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
         },
         async (args) => {
             try {
@@ -146,7 +146,7 @@ export function createServer({ client = clientFromEnv(), proofProvider = proofPr
                 hashes: z.array(z.string()).optional().describe("SHA-256 hashes (64 hex)."),
                 files: z.array(z.string()).optional().describe("File paths (absolute). Hashed locally."),
             },
-            annotations: { readOnlyHint: false, idempotentHint: true, openWorldHint: true },
+            annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
         },
         async ({ texts = [], hashes = [], files = [] }) => {
             try {
@@ -200,7 +200,7 @@ export function createServer({ client = clientFromEnv(), proofProvider = proofPr
                 ...target,
                 out: z.string().optional().describe("Where to save the proof file (absolute path)."),
             },
-            annotations: { readOnlyHint: false, idempotentHint: true, openWorldHint: true },
+            annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
         },
         async ({ out, ...args }) => {
             try {
@@ -292,7 +292,7 @@ export function createRemoteServer({ client, proofProvider } = {}) {
                 "Notarize a text or a SHA-256 hash on the Bitcoin blockchain for free. For a file, pass its SHA-256 as 'hash'. " +
                 "Returns status 'pending' and nextSettleAt (about 1 hour). Use 'check' after that time, then 'get_proof'.",
             inputSchema: remoteTarget,
-            annotations: { readOnlyHint: false, idempotentHint: true, openWorldHint: true },
+            annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
         },
         async (args) => {
             try {
@@ -318,7 +318,7 @@ export function createRemoteServer({ client, proofProvider } = {}) {
                 texts: z.array(z.string()).optional().describe("Texts to notarize."),
                 hashes: z.array(z.string()).optional().describe("SHA-256 hashes (64 hex)."),
             },
-            annotations: { readOnlyHint: false, idempotentHint: true, openWorldHint: true },
+            annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
         },
         async ({ texts = [], hashes = [] }) => {
             try {
