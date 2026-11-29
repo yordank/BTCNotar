@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Privacy Policy — BTCNotar</title>
+<link rel="icon" href="/icon.png" />
+<style>
+  body { margin: 0; background: #0b0b0d; color: #d8d8dc; font: 16px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 48px 20px 80px; }
+  h1 { color: #fff; font-size: 30px; margin: 0 0 4px; }
+  h2 { color: #fff; font-size: 19px; margin: 32px 0 8px; }
+  a { color: #f7931a; }
+  code { background: #17171b; padding: 1px 5px; border-radius: 4px; }
+  .muted { color: #8a8a92; font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Privacy Policy</h1>
+  <p class="muted">BTCNotar (btcnotar.com, www.btcnotar.com and the MCP server at www.btcnotar.com/mcp). Last updated: 29 November 2026.</p>
+
+  <p>BTCNotar is built so that we need almost no data. To notarize something, you send us only its SHA-256 hash. A hash is a 64-character fingerprint: it cannot be turned back into your text or file.</p>
+
+  <h2>What we collect</h2>
+  <ul>
+    <li><b>Hashes you submit.</b> Through the website, the API, the libraries, the GitHub Action or the MCP server. Texts given to the MCP <code>notarize</code> tool are hashed on our server and only the hash is kept. Files are hashed on your side; we never receive them.</li>
+    <li><b>Your IP address, briefly.</b> Kept only in memory for up to one minute to apply the rate limit (30 hashes per minute). It is not written to disk.</li>
+    <li><b>Anonymous usage counts.</b> Numbers of requests per day, and a count of unique users made from a salted one-way hash of the IP address. The IP itself is not stored. If an AI client says its name when it connects (for example "claude-ai" or "cursor"), we count that name.</li>
+    <li><b>Lightning payments</b> (only for the optional paid instant anchor on the website): the invoice amount and payment status. We do not receive card or bank details.</li>
+  </ul>
+  <p>We do not use cookies for tracking, we do not use advertising or analytics services, and we do not ask for accounts, names or emails.</p>
+
+  <h2>How we use it</h2>
+  <p>Hashes are put into a Merkle tree and its root is written to the Bitcoin blockchain, so that you can later prove your data existed at that time. Usage counts are shown on the public <a href="/api/stats">statistics</a> and help us see if the service is used.</p>
+
+  <h2>Public by design</h2>
+  <p>The Bitcoin blockchain is public and permanent. The Merkle root of each batch is public, and anyone who has a hash can ask our server for its proof. Do not submit a hash if knowing that hash would reveal something private (for example the hash of a very short or guessable text).</p>
+
+  <h2>Sharing</h2>
+  <p>We do not sell or share data. Our server runs on <a href="https://railway.com">Railway</a> (hosting). To check proofs we read public blockchain data from <a href="https://mempool.space">mempool.space</a>; only transaction IDs and block data are requested, not your data.</p>
+
+  <h2>Retention</h2>
+  <ul>
+    <li>Hashes and proofs: kept as long as the service runs, so proofs can be downloaded. The proof on Bitcoin itself is permanent.</li>
+    <li>IP addresses for rate limiting: up to one minute, in memory only.</li>
+    <li>Daily usage counts: up to 120 days. Totals: as long as the service runs.</li>
+  </ul>
+
+  <h2>Your choices</h2>
+  <p>You can run your own BTCNotar server from the <a href="https://github.com/yordank/BTCNotar">open-source code</a> and send nothing to us. You can verify any proof using only the blockchain, without our server.</p>
+
+  <h2>Contact</h2>
+  <p>Questions or requests: open an issue at <a href="https://github.com/yordank/BTCNotar/issues">github.com/yordank/BTCNotar/issues</a>.</p>
+</main>
+</body>
+</html>
