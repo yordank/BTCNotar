@@ -13,11 +13,11 @@ Works with Claude, ChatGPT, Cursor, VS Code and any other MCP client — as a re
 Add this URL as a custom connector:
 
 ```
-https://btcnotar.com/mcp
+https://www.btcnotar.com/mcp
 ```
 
 - **Claude** (web, desktop, phone): Settings → Connectors → Add custom connector → paste the URL.
-- **Claude Code:** `claude mcp add --transport http btcnotar https://btcnotar.com/mcp`
+- **Claude Code:** `claude mcp add --transport http btcnotar https://www.btcnotar.com/mcp`
 - **Cursor / VS Code / others:** add a server with type `http` and this URL.
 
 The remote server works with **texts and hashes** (it cannot read files on your computer).

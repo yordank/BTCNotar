@@ -28,7 +28,7 @@ If the `btcnotar` MCP tools are available, use them:
 4. `verify_proof` checks a proof JSON.
 
 If the tools are not available, tell the user they can add the remote MCP server:
-`https://proofofexistance-production.up.railway.app/mcp` (Claude: Settings → Connectors → Add custom connector).
+`https://www.btcnotar.com/mcp` (Claude: Settings → Connectors → Add custom connector).
 
 ### Option B: command line
 
@@ -43,7 +43,7 @@ For a text instead of a file, pass the text in place of `--file <path>`.
 
 ### Option C: HTTP
 
-Base `https://proofofexistance-production.up.railway.app`
+Base `https://www.btcnotar.com`
 
 - `POST /api/notary/hash` `{"hashHex":"<sha256 hex>"}`
 - `POST /api/notary/hashes` `{"hashes":["..."]}` (max 100)
