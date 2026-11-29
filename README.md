@@ -2,7 +2,7 @@
 
 Every commit of this repository is anchored on the Bitcoin blockchain with [btcnotar](https://btcnotar.com).
 
-**64** commits · **60** in a Bitcoin block · **2** Bitcoin transactions · updated 2026-11-29 17:56 UTC
+**65** commits · **60** in a Bitcoin block · **2** Bitcoin transactions · updated 2026-11-29 18:17 UTC
 
 ## How to check a commit yourself
 
@@ -16,10 +16,11 @@ The commit object contains the tree, the parents, the author and the message, so
 
 | commit | date | message | status | Bitcoin tx | proof |
 |---|---|---|---|---|---|
-| [`3a682cf`](https://github.com/yordank/BTCNotar/commit/3a682cfe64ba44eb7c7ece89dd3bc86238737452) | 2026-11-29 | server.json: shorten description to fit the 100-char registry limit (# | 🕐 in queue |  |  |
-| [`a5982b7`](https://github.com/yordank/BTCNotar/commit/a5982b7ce953e6cb7217f91ee3ab0651d94b5f87) | 2026-11-29 | MCP Registry: publish the remote server (Railway URL) instead of the n | — |  |  |
-| [`237b3fa`](https://github.com/yordank/BTCNotar/commit/237b3fa39efd7ed740682a23ce1f37a050deac68) | 2026-11-29 | Merge pull request #13 from yordank/publish-mcp-registry | 🕐 in queue |  |  |
-| [`0099838`](https://github.com/yordank/BTCNotar/commit/00998386f32bf5eb7e9de1415280303f238ddac2) | 2026-11-29 | Add workflow to publish btcnotar-mcp to npm and the MCP Registry | 🕐 in queue |  |  |
+| [`cfbc5de`](https://github.com/yordank/BTCNotar/commit/cfbc5de7cd3f176f56ef485e90d1516810b0331b) | 2026-11-29 | Stats: daily numbers, unique users, MCP client names (#16) | 🕐 in queue |  |  |
+| [`3a682cf`](https://github.com/yordank/BTCNotar/commit/3a682cfe64ba44eb7c7ece89dd3bc86238737452) | 2026-11-29 | server.json: shorten description to fit the 100-char registry limit (# | — |  |  |
+| [`a5982b7`](https://github.com/yordank/BTCNotar/commit/a5982b7ce953e6cb7217f91ee3ab0651d94b5f87) | 2026-11-29 | MCP Registry: publish the remote server (Railway URL) instead of the n | 🕐 in queue |  |  |
+| [`237b3fa`](https://github.com/yordank/BTCNotar/commit/237b3fa39efd7ed740682a23ce1f37a050deac68) | 2026-11-29 | Merge pull request #13 from yordank/publish-mcp-registry | — |  |  |
+| [`0099838`](https://github.com/yordank/BTCNotar/commit/00998386f32bf5eb7e9de1415280303f238ddac2) | 2026-11-29 | Add workflow to publish btcnotar-mcp to npm and the MCP Registry | — |  |  |
 | [`c6c69eb`](https://github.com/yordank/BTCNotar/commit/c6c69ebcca8c95c8250eada7c74bc29c186e605a) | 2026-11-21 | notarize-commits: use the Railway server (btcnotar.com returns 405 for | ✅ block 976931 | [0ceb13b99a…](https://mempool.space/tx/0ceb13b99ad772b49ebf1d2dc6cff403b0c1cce04f22d7f17f67b3f81c04e22d) | [json](./c6c69ebcca8c95c8250eada7c74bc29c186e605a.btcnotar.json) |
 | [`aa7e78a`](https://github.com/yordank/BTCNotar/commit/aa7e78aa7c5025d8647e3359a67eb6fb5a50ff43) | 2026-11-21 | Use case: notarize every git commit on Bitcoin | ✅ block 976931 | [0ceb13b99a…](https://mempool.space/tx/0ceb13b99ad772b49ebf1d2dc6cff403b0c1cce04f22d7f17f67b3f81c04e22d) | [json](./aa7e78aa7c5025d8647e3359a67eb6fb5a50ff43.btcnotar.json) |
 | [`517163d`](https://github.com/yordank/BTCNotar/commit/517163d1a4533a62eb12771e36b34340f3462aef) | 2026-11-21 | Make home.html the main page; add content from the old page | ✅ block 976931 | [0ceb13b99a…](https://mempool.space/tx/0ceb13b99ad772b49ebf1d2dc6cff403b0c1cce04f22d7f17f67b3f81c04e22d) | [json](./517163d1a4533a62eb12771e36b34340f3462aef.btcnotar.json) |
