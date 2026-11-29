@@ -778,6 +778,14 @@
       "submittedAt": "2026-11-29T18:27:15.699Z",
       "status": "pending",
       "nextSettleAt": "2026-11-29T19:26:20.626Z"
+    },
+    "6173b3b6c9c6c6d15e8003ac7f06407954cd2077": {
+      "hash": "536777869fd00bf5b50c8c56de2e19ee921aea1ff9f0285e2fa24f71c5e109fa",
+      "subject": "Agent discovery: llms.txt, MCP server card, btcnotar skill (#19)",
+      "date": "2026-11-29T20:45:13+02:00",
+      "submittedAt": "2026-11-29T18:45:25.379Z",
+      "status": "pending",
+      "nextSettleAt": "2026-11-29T19:26:20.626Z"
     }
   },
   "files": {}
