@@ -1,0 +1,11 @@
+name: probe
+on: push
+jobs:
+  probe:
+    if: github.ref == 'refs/heads/probe-now'
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          H='-H content-type:application/json -H accept:application/json,text/event-stream'
+          curl -s -X POST https://www.btcnotar.com/mcp $H -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | grep -o '"name":"[a-z_]*"' | tr '\n' ' '; echo
+          curl -s -X POST https://www.btcnotar.com/mcp $H -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"now","arguments":{}}}' | head -c 600; echo
