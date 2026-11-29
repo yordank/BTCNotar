@@ -1,0 +1,32 @@
+{
+  "format": "btcnotar-proof",
+  "version": 1,
+  "hash": "536777869fd00bf5b50c8c56de2e19ee921aea1ff9f0285e2fa24f71c5e109fa",
+  "merkleRoot": "45198cf3ae7eda9ec96c35b60a26aaa21449777e425efb934feed6c036018696",
+  "proof": [
+    {
+      "position": "left",
+      "hash": "2393e0d18948f5e769abf78ddddce1330a583b19e95ad2c19a907a228a307560"
+    },
+    {
+      "position": "left",
+      "hash": "08d08e231052ed11d098f3b044347acdcd32c92c199b46843cb377a1aa328f1b"
+    },
+    {
+      "position": "left",
+      "hash": "1bd71706933f6a99ff8bbd2de4b9ac9ad0f3afcbdbf072c94b95c0621284888b"
+    },
+    {
+      "position": "right",
+      "hash": "e31e418466c11539e563f58390144a30d95d80f9224c6ccd49907aeff1890790"
+    }
+  ],
+  "txid": "00f51407659b3c5f02a8213cfbb06884a1074f1e3b397c5ccdb4cf8189f047e0",
+  "network": "mainnet",
+  "blockHeight": 978109,
+  "blockHash": "00000000000000000001995c5bf5e50cb898cdb5c7a20e70406ac35ffbe43033",
+  "blockTime": 1795980676,
+  "date": "2026-11-29T19:31:16.000Z",
+  "server": "https://proofofexistance-production.up.railway.app",
+  "savedAt": "2026-11-29T19:32:52.295Z"
+}

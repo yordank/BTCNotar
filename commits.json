@@ -728,96 +728,152 @@
       "subject": "Add workflow to publish btcnotar-mcp to npm and the MCP Registry",
       "date": "2026-11-29T16:41:58+02:00",
       "submittedAt": "2026-11-29T18:26:20.694Z",
-      "status": "pending",
-      "nextSettleAt": "2026-11-29T19:26:20.626Z"
+      "status": "anchored",
+      "nextSettleAt": "2026-11-29T19:26:20.626Z",
+      "txid": "00f51407659b3c5f02a8213cfbb06884a1074f1e3b397c5ccdb4cf8189f047e0",
+      "blockHeight": 978109,
+      "blockTime": 1795980676,
+      "confirmed": true
     },
     "237b3fa39efd7ed740682a23ce1f37a050deac68": {
       "hash": "d009c61b6dce32c5533803154a62bb8f6ea61996dcf1f8378213c626eddc12af",
       "subject": "Merge pull request #13 from yordank/publish-mcp-registry",
       "date": "2026-11-29T19:41:17+02:00",
       "submittedAt": "2026-11-29T18:26:20.694Z",
-      "status": "pending",
-      "nextSettleAt": "2026-11-29T19:26:20.626Z"
+      "status": "anchored",
+      "nextSettleAt": "2026-11-29T19:26:20.626Z",
+      "txid": "00f51407659b3c5f02a8213cfbb06884a1074f1e3b397c5ccdb4cf8189f047e0",
+      "blockHeight": 978109,
+      "blockTime": 1795980676,
+      "confirmed": true
     },
     "a5982b7ce953e6cb7217f91ee3ab0651d94b5f87": {
       "hash": "98817691362aea45ea32dac874ed96beb2ef3b3ac8b27d1a6d8c620eb97e1082",
       "subject": "MCP Registry: publish the remote server (Railway URL) instead of the npm package (#14)",
       "date": "2026-11-29T19:55:31+02:00",
       "submittedAt": "2026-11-29T18:27:15.698Z",
-      "status": "pending",
-      "nextSettleAt": "2026-11-29T19:26:20.626Z"
+      "status": "anchored",
+      "nextSettleAt": "2026-11-29T19:26:20.626Z",
+      "txid": "00f51407659b3c5f02a8213cfbb06884a1074f1e3b397c5ccdb4cf8189f047e0",
+      "blockHeight": 978109,
+      "blockTime": 1795980676,
+      "confirmed": true
     },
     "3a682cfe64ba44eb7c7ece89dd3bc86238737452": {
       "hash": "f7199306de19beb26c0e919c3e5696ca6a828614ee288df39ba3a6ee2582a123",
       "subject": "server.json: shorten description to fit the 100-char registry limit (#15)",
       "date": "2026-11-29T19:56:22+02:00",
       "submittedAt": "2026-11-29T18:26:20.694Z",
-      "status": "pending",
-      "nextSettleAt": "2026-11-29T19:26:20.626Z"
+      "status": "anchored",
+      "nextSettleAt": "2026-11-29T19:26:20.626Z",
+      "txid": "00f51407659b3c5f02a8213cfbb06884a1074f1e3b397c5ccdb4cf8189f047e0",
+      "blockHeight": 978109,
+      "blockTime": 1795980676,
+      "confirmed": true
     },
     "cfbc5de7cd3f176f56ef485e90d1516810b0331b": {
       "hash": "42573c7687876d06b0968d1095e7df84a924a66e1dccd9436fb5bc9f7e8d07f1",
       "subject": "Stats: daily numbers, unique users, MCP client names (#16)",
       "date": "2026-11-29T20:17:10+02:00",
       "submittedAt": "2026-11-29T18:27:15.699Z",
-      "status": "pending",
-      "nextSettleAt": "2026-11-29T19:26:20.626Z"
+      "status": "anchored",
+      "nextSettleAt": "2026-11-29T19:26:20.626Z",
+      "txid": "00f51407659b3c5f02a8213cfbb06884a1074f1e3b397c5ccdb4cf8189f047e0",
+      "blockHeight": 978109,
+      "blockTime": 1795980676,
+      "confirmed": true
     },
     "75cbfd8876a7c3bb2cc872bcdde01462142251a0": {
       "hash": "277ccc1b6dc8394faf76827183c7e911e3ef3d50f3a5cd1c634b239ed0a1dd14",
       "subject": "notarize-commits: use yordank/btcnotar-action (#17)",
       "date": "2026-11-29T20:26:12+02:00",
       "submittedAt": "2026-11-29T18:26:20.694Z",
-      "status": "pending",
-      "nextSettleAt": "2026-11-29T19:26:20.626Z"
+      "status": "anchored",
+      "nextSettleAt": "2026-11-29T19:26:20.626Z",
+      "txid": "00f51407659b3c5f02a8213cfbb06884a1074f1e3b397c5ccdb4cf8189f047e0",
+      "blockHeight": 978109,
+      "blockTime": 1795980676,
+      "confirmed": true
     },
     "189ad5b38f497c7ee661c3b3ceed9455514d22a7": {
       "hash": "db56fb040c53a89fc1056515395f25332b97bb103213b45e418228429f5492ed",
       "subject": "README: notarized-on-Bitcoin badge (#18)",
       "date": "2026-11-29T20:27:03+02:00",
       "submittedAt": "2026-11-29T18:27:15.699Z",
-      "status": "pending",
-      "nextSettleAt": "2026-11-29T19:26:20.626Z"
+      "status": "anchored",
+      "nextSettleAt": "2026-11-29T19:26:20.626Z",
+      "txid": "00f51407659b3c5f02a8213cfbb06884a1074f1e3b397c5ccdb4cf8189f047e0",
+      "blockHeight": 978109,
+      "blockTime": 1795980676,
+      "confirmed": true
     },
     "6173b3b6c9c6c6d15e8003ac7f06407954cd2077": {
       "hash": "536777869fd00bf5b50c8c56de2e19ee921aea1ff9f0285e2fa24f71c5e109fa",
       "subject": "Agent discovery: llms.txt, MCP server card, btcnotar skill (#19)",
       "date": "2026-11-29T20:45:13+02:00",
       "submittedAt": "2026-11-29T18:45:25.379Z",
-      "status": "pending",
-      "nextSettleAt": "2026-11-29T19:26:20.626Z"
+      "status": "anchored",
+      "nextSettleAt": "2026-11-29T19:26:20.626Z",
+      "txid": "00f51407659b3c5f02a8213cfbb06884a1074f1e3b397c5ccdb4cf8189f047e0",
+      "blockHeight": 978109,
+      "blockTime": 1795980676,
+      "confirmed": true
     },
     "a8317dccacfdaa940bdcddfd97673df727f763ca": {
       "hash": "c8c2007b1955c7f2120d354d387ce2485e910546e0d1eeb591f5f7c944493d55",
       "subject": "MCP: mark notarize tools as not destructive (they only add a hash) (#20)",
       "date": "2026-11-29T20:51:37+02:00",
       "submittedAt": "2026-11-29T18:51:47.241Z",
-      "status": "pending",
-      "nextSettleAt": "2026-11-29T19:26:20.626Z"
+      "status": "anchored",
+      "nextSettleAt": "2026-11-29T19:26:20.626Z",
+      "txid": "00f51407659b3c5f02a8213cfbb06884a1074f1e3b397c5ccdb4cf8189f047e0",
+      "blockHeight": 978109,
+      "blockTime": 1795980676,
+      "confirmed": true
     },
     "d3fe41a8b4dc5910aef1a2b2a307417a9d6b8088": {
       "hash": "94f9e4cdc164b27c3999a3b37bfe538a8d4d6325c9e708110401f5ea3374f04b",
       "subject": "Use www.btcnotar.com for the remote MCP (registry 0.1.1, llms.txt, skill, card) (#21)",
       "date": "2026-11-29T20:57:21+02:00",
       "submittedAt": "2026-11-29T18:57:31.453Z",
-      "status": "pending",
-      "nextSettleAt": "2026-11-29T19:26:20.626Z"
+      "status": "anchored",
+      "nextSettleAt": "2026-11-29T19:26:20.626Z",
+      "txid": "00f51407659b3c5f02a8213cfbb06884a1074f1e3b397c5ccdb4cf8189f047e0",
+      "blockHeight": 978109,
+      "blockTime": 1795980676,
+      "confirmed": true
     },
     "742844cc8377f0fabc8743302b1cabc40da5c9dd": {
       "hash": "17fdd22d8b745bd45b36afaa98ad2aa030a0fee587a8e752b036dc4e6e6b678c",
       "subject": "Add privacy policy page and square icon (for connector directories) (#22)",
       "date": "2026-11-29T21:00:06+02:00",
       "submittedAt": "2026-11-29T19:00:15.414Z",
-      "status": "pending",
-      "nextSettleAt": "2026-11-29T19:26:20.626Z"
+      "status": "anchored",
+      "nextSettleAt": "2026-11-29T19:26:20.626Z",
+      "txid": "00f51407659b3c5f02a8213cfbb06884a1074f1e3b397c5ccdb4cf8189f047e0",
+      "blockHeight": 978109,
+      "blockTime": 1795980676,
+      "confirmed": true
     },
     "2c4d68500d78c42a1e4e2b9e4046e0788f54911d": {
       "hash": "d28dfbe51e05278613f6fc1f02d2ea05d7d5440f9c5308578e3dfb3d725ab35d",
       "subject": "Stats: real agent use vs bots (#23)",
       "date": "2026-11-29T21:21:39+02:00",
       "submittedAt": "2026-11-29T19:21:47.803Z",
+      "status": "anchored",
+      "nextSettleAt": "2026-11-29T19:26:20.626Z",
+      "txid": "00f51407659b3c5f02a8213cfbb06884a1074f1e3b397c5ccdb4cf8189f047e0",
+      "blockHeight": 978109,
+      "blockTime": 1795980676,
+      "confirmed": true
+    },
+    "406e6ef10c1ddc337944324377d08ea9b3c5c464": {
+      "hash": "c669144f2e5cebf565d2e7420a48341a32eb18cc7429d412210bd043bb01e04a",
+      "subject": "MCP: add 'now' tool (current time + latest Bitcoin block), clearer notarize descriptions (#24)",
+      "date": "2026-11-29T21:32:38+02:00",
+      "submittedAt": "2026-11-29T19:32:47.578Z",
       "status": "pending",
-      "nextSettleAt": "2026-11-29T19:26:20.626Z"
+      "nextSettleAt": "2026-11-29T20:32:47.526Z"
     }
   },
   "files": {}
