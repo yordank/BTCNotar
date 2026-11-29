@@ -125,6 +125,16 @@
   .recent-head { display: flex; justify-content: space-between; padding: 12px 18px; border-bottom: 1px solid var(--line); font-size: 12px; color: var(--muted); }
   .recent-row { display: grid; grid-template-columns: 1.2fr 2fr .8fr 1fr; gap: 12px; padding: 10px 18px; font-size: 12.5px; border-bottom: 1px solid var(--line); align-items: center; }
   .recent-row:last-child { border-bottom: 0; }
+  .stats2 { margin-top: 14px; }
+  .stats2 .n { font-size: 30px; }
+  .feed-row { display: grid; grid-template-columns: 90px 22px 1fr auto; gap: 10px; padding: 9px 18px; font-size: 12.5px; border-bottom: 1px solid var(--line); align-items: center; }
+  .feed-row:last-child { border-bottom: 0; }
+  .feed-row .m { color: var(--muted); }
+  .feed-row .x { color: var(--muted); font-size: 11.5px; }
+  .feed-row.new { animation: flash 1.6s ease-out; }
+  @keyframes flash { from { background: rgba(247,147,26,.18); } to { background: transparent; } }
+  .live-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #3fb950; margin-right: 6px; box-shadow: 0 0 0 0 rgba(63,185,80,.6); animation: pulse 1.8s infinite; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(63,185,80,.55); } 70% { box-shadow: 0 0 0 7px rgba(63,185,80,0); } 100% { box-shadow: 0 0 0 0 rgba(63,185,80,0); } }
   .recent-row .tx { color: var(--btc); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .recent-row .tx:hover { text-decoration: underline; }
   .recent-row .m { color: var(--muted); }
@@ -320,6 +330,16 @@
       <div class="stat"><div class="n" data-k="mcp">—</div><div class="l">AI agent calls (MCP)</div><div class="s" data-k="mcpUsers">Claude · Cursor · VS Code · ChatGPT</div></div>
       <div class="stat"><div class="n" data-k="npm">—</div><div class="l">npm downloads</div><div class="s" data-k="npmWeek"></div></div>
       <div class="stat"><div class="n" data-k="pypi">—</div><div class="l">PyPI downloads / month</div><div class="s" data-k="paid"></div></div>
+    </div>
+    <div class="stats stats2">
+      <div class="stat"><div class="n" data-k="catalogs">—</div><div class="l">AI catalogs found BTCNotar</div><div class="s">MCP registries, indexes, directories</div></div>
+      <div class="stat"><div class="n" data-k="aiClients">—</div><div class="l">AI apps connected</div><div class="s" data-k="agentConnects"></div></div>
+      <div class="stat"><div class="n" data-k="today">—</div><div class="l">requests today</div><div class="s" data-k="todayDetail"></div></div>
+      <div class="stat"><div class="n" data-k="lastAgo" style="font-size:24px">—</div><div class="l">last activity</div><div class="s" data-k="lastWhat"></div></div>
+    </div>
+    <div class="recent">
+      <div class="recent-head"><span><span class="live-dot"></span>live activity</span><span>updates every 30 s</span></div>
+      <div id="feedRows"><div class="empty">loading…</div></div>
     </div>
     <div class="recent">
       <div class="recent-head"><span>recent anchors</span><span>mempool.space ↗</span></div>
@@ -658,6 +678,33 @@
           <span class="m hide-sm">${b.blockHeight ? "block " + fmt(b.blockHeight) : "<span style='color:var(--btc)'>in mempool</span>"}</span>
         </div>`).join("");
       $("recentRows").innerHTML = rows || '<div class="empty">no anchors yet — be the first ↓</div>';
+
+      // ---- activity ----
+      const d0 = (u.daily || [])[0] || {};
+      const isToday = d0.date === new Date().toISOString().slice(0, 10);
+      const todayN = isToday ? (d0.mcpConnects || 0) + (d0.mcpCalls || 0) + (d0.hashesSubmitted || 0) + (d0.checks || 0) + (d0.proofDownloads || 0) : 0;
+      countUp("catalogs", u.catalogs);
+      countUp("aiClients", u.aiClients);
+      countUp("today", todayN);
+      set("agentConnects", fmt(u.agentConnects || 0) + " connects · " + fmt(Object.values((u.real || {}).toolCalls || {}).reduce((a, b) => a + b, 0)) + " tool calls");
+      set("todayDetail", isToday ? fmt(d0.users || 0) + " different users today" : "");
+      set("lastAgo", u.lastActivityAt ? ago(u.lastActivityAt) : "—");
+      set("lastWhat", (u.recent || [])[0]?.text || "");
+
+      const icon = { agent: "🤖", connect: "🔌", catalog: "🗂️", hash: "#️⃣", check: "✅", proof: "📄", tx: "₿" };
+      const events = [
+        ...(u.recent || []),
+        ...(c.recent || []).map((b) => ({ at: b.createdAt, kind: "tx", text: `Bitcoin transaction with ${fmt(b.hashes)} ${b.hashes === 1 ? "hash" : "hashes"}${b.blockHeight ? " · block " + fmt(b.blockHeight) : ""}`, n: 1, txid: b.txid })),
+      ].sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 12);
+      const seen = window.__feedSeen || new Set();
+      $("feedRows").innerHTML = events.map((e) => {
+        const key = e.kind + e.text + e.at;
+        const fresh = window.__feedSeen && !seen.has(key);
+        seen.add(key);
+        const text = e.txid ? `<a class="tx" href="https://mempool.space/tx/${esc(e.txid)}" target="_blank" rel="noreferrer" style="color:var(--btc)">${esc(e.text)}</a>` : esc(e.text);
+        return `<div class="feed-row${fresh ? " new" : ""}"><span class="m">${ago(e.at)}</span><span>${icon[e.kind] || "•"}</span><span>${text}</span><span class="x">${e.n > 1 ? "×" + fmt(e.n) : ""}</span></div>`;
+      }).join("") || '<div class="empty">no activity yet</div>';
+      window.__feedSeen = seen;
     } catch (e) {
       $("liveDot").classList.add("off");
       $("sUpdated").textContent = "stats offline";
@@ -671,7 +718,7 @@
     } catch { /* offline */ }
   }
   loadStats(); loadBlock();
-  setInterval(loadStats, 60_000);
+  setInterval(loadStats, 30_000);
   setInterval(loadBlock, 60_000);
   setInterval(() => { if (nextSettleAt) set("next", until(nextSettleAt)); }, 1000);
 
