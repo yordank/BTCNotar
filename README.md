@@ -2,6 +2,7 @@
   <img src="https://img.shields.io/badge/Bitcoin-OP_RETURN-orange" />
   <img src="https://img.shields.io/badge/Lightning-Breez-yellow" />
   <img src="https://img.shields.io/badge/License-MIT-blue" />
+  <a href="https://github.com/yordank/BTCNotar/tree/btcnotar-proofs"><img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/yordank/BTCNotar/btcnotar-proofs/badge.json" /></a>
 </p>
 
 <p align="center">
