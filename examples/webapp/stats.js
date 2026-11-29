@@ -19,7 +19,7 @@ const MAX_USERS = 100_000; // cap for the all-time unique users list
 const DAY_KEYS = ["hashesSubmitted", "checks", "proofDownloads", "mcpCalls", "mcpConnects", "agentConnects", "botConnects", "paidAnchors"];
 
 // MCP clients that only look at the server (catalogs, crawlers, health checks).
-const BOT_RE = /probe|scan|check|catalog|index|crawl|bot\b|bot\/|directory|registry|snapshot|review|grader|observer|collector|scout|status|monitor|inspector|test|validator|explore/i;
+const BOT_RE = /probe|scan|check|catalog|index|crawl|bot\b|bot\/|directory|registry|snapshot|review|grader|observer|collector|scout|status|monitor|inspector|test|validator|explore|verify|glama|beat\b|mcpbeat|publicmcps|sonda|\.(com|cloud|ai|io|dev)\b/i;
 export const isBotClient = (name) => BOT_RE.test(String(name || ""));
 
 export function createStats({ dataDir = "", notary = null, repo = "yordank/BTCNotar", npmPackages = ["btcnotar", "btcnotar-mcp"], pypiPackage = "btcnotar" } = {}) {
@@ -55,6 +55,15 @@ export function createStats({ dataDir = "", notary = null, repo = "yordank/BTCNo
 
     if (!counters.salt) counters.salt = crypto.randomBytes(16).toString("hex");
     const userSet = new Set(counters.users);
+
+    // Clean old records: bot tool calls were counted as real use before.
+    for (const [id, u] of Object.entries(counters.toolUsers || {})) if (isBotClient(u.client)) delete counters.toolUsers[id];
+    for (const map of [counters.toolCalls, ...Object.values(counters.daily || {}).map((d) => d.toolCalls || {})]) {
+        for (const k of Object.keys(map || {})) if (k.startsWith("__")) delete map[k];
+    }
+    for (const map of [counters.callsByClient, ...Object.values(counters.daily || {}).map((d) => d.callsByClient || {})]) {
+        for (const k of Object.keys(map || {})) if (isBotClient(k)) delete map[k];
+    }
 
     // A user = salted hash of the IP. The IP itself is never saved.
     function userId(req) {
@@ -122,6 +131,8 @@ export function createStats({ dataDir = "", notary = null, repo = "yordank/BTCNo
         const day = today();
         const tool = String(req.body?.params?.name || "unknown").slice(0, 40);
         const client = lastClient.get(id) || "unknown";
+        // Catalog bots sometimes call a fake tool to test the server: not real use.
+        if (isBotClient(client) || tool.startsWith("__")) return;
         const row = dayRow(day);
         counters.toolCalls[tool] = (counters.toolCalls[tool] || 0) + 1;
         counters.callsByClient[client] = (counters.callsByClient[client] || 0) + 1;
@@ -249,9 +260,27 @@ export function createStats({ dataDir = "", notary = null, repo = "yordank/BTCNo
     }
 
     // ---------- store numbers ----------
+    // Batches not yet in a block: ask the chain at most every 2 minutes per batch.
+    const lastRefresh = new Map();
+    async function refreshUnconfirmed(batches) {
+        const todo = batches.filter((b) => b.txid && !b.blockHeight && Date.now() - (lastRefresh.get(b.batchId) || 0) > 120_000).slice(0, 5);
+        await Promise.all(
+            todo.map(async (b) => {
+                lastRefresh.set(b.batchId, Date.now());
+                try {
+                    const fresh = await notary.refreshStatus(b.batchId);
+                    if (fresh) Object.assign(b, fresh);
+                } catch {
+                    /* chain API down: try again later */
+                }
+            })
+        );
+    }
+
     async function loadChain() {
         if (!notary) return null;
         const batches = (await notary.store.listBatches()).filter((b) => b.status !== "signed");
+        await refreshUnconfirmed(batches);
         batches.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
         const anchoredHashes = batches.reduce((s, b) => s + (b.hashes?.length || 0), 0);
         const confirmed = batches.filter((b) => b.status === "confirmed" || b.blockHeight).length;
