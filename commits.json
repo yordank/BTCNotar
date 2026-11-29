@@ -918,6 +918,14 @@
       "submittedAt": "2026-11-29T21:13:04.367Z",
       "status": "pending",
       "nextSettleAt": "2026-11-29T22:09:47.103Z"
+    },
+    "88db2624605202f5731f433fd5aa6d43eb970fa4": {
+      "hash": "b476a211930574f786be0bbc2a18ef3b58a20d6d9905480330d19532f14bc414",
+      "subject": "Stats: show Bitcoin confirmations, do not count catalog bots as real use (#29)",
+      "date": "2026-11-29T23:28:57+02:00",
+      "submittedAt": "2026-11-29T21:29:09.952Z",
+      "status": "pending",
+      "nextSettleAt": "2026-11-29T22:09:47.103Z"
     }
   },
   "files": {}
