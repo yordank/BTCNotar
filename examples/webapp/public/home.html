@@ -644,7 +644,7 @@
       set("usageSince", u.since ? "counted since " + new Date(u.since).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "");
       set("downloads", fmt(u.proofDownloads) + " proof files downloaded");
       set("npmWeek", fmt(npmWeek) + " last week · btcnotar + btcnotar-mcp");
-      if (u.uniqueUsers != null) set("mcpUsers", fmt(u.uniqueUsers) + " users · " + fmt(u.mcpConnects || 0) + " agent connects");
+      if (u.real) set("mcpUsers", fmt(u.real.users) + " agents used it · " + fmt(u.real.returningUsers) + " came back");
       set("paid", fmt(u.paidAnchors) + " paid instant anchors ⚡");
       nextSettleAt = c.pendingHashes ? c.nextSettleAt : null;
       set("next", nextSettleAt ? until(nextSettleAt) : "queue is empty");
