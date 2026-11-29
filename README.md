@@ -2,7 +2,7 @@
 
 The commits and files of this repository are anchored on the Bitcoin blockchain with [btcnotar](https://btcnotar.com).
 
-**76** commits · **0** files · **75** in a Bitcoin block · **4** Bitcoin transactions · updated 2026-11-29 21:09 UTC
+**77** commits · **0** files · **75** in a Bitcoin block · **4** Bitcoin transactions · updated 2026-11-29 21:13 UTC
 
 ## How to check a commit yourself
 
@@ -16,6 +16,7 @@ The commit object contains the tree, the parents, the author and the message, so
 
 | commit | date | message | status | Bitcoin tx | proof |
 |---|---|---|---|---|---|
+| [`51c7b1f`](https://github.com/yordank/BTCNotar/commit/51c7b1f3d275eedee88b5a234d99f94eaa3e0d74) | 2026-11-29 | btcnotar 0.5.0: client.now(), MempoolProvider.fetchTip(), CLI 'now', d | 🕐 in queue |  |  |
 | [`2964438`](https://github.com/yordank/BTCNotar/commit/2964438d37fe434cf2ff13dacd679ce3461c2636) | 2026-11-29 | btcnotar-mcp 0.2.0 (now tool) + publish-npm workflow (#27) | 🕐 in queue |  |  |
 | [`f5aadf2`](https://github.com/yordank/BTCNotar/commit/f5aadf285b72dd693d5ee7233694a87cd6b0b2ef) | 2026-11-29 | Agents: OpenAPI spec at /openapi.json, Docker MCP Catalog entry (regis | ✅ block 978113 | [5fb0112df0…](https://mempool.space/tx/5fb0112df0ab4fad9b19ed7272cb12beeafc56de113c4ccfc43b9a901438308a) | [json](./f5aadf285b72dd693d5ee7233694a87cd6b0b2ef.btcnotar.json) |
 | [`2109d35`](https://github.com/yordank/BTCNotar/commit/2109d355f0e81058c28f6660722ed027e2d6fa06) | 2026-11-29 | Landing page: live activity feed and AI reach numbers (#25) | ✅ block 978113 | [5fb0112df0…](https://mempool.space/tx/5fb0112df0ab4fad9b19ed7272cb12beeafc56de113c4ccfc43b9a901438308a) | [json](./2109d355f0e81058c28f6660722ed027e2d6fa06.btcnotar.json) |

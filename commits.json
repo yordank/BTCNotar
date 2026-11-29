@@ -910,6 +910,14 @@
       "submittedAt": "2026-11-29T21:09:47.169Z",
       "status": "pending",
       "nextSettleAt": "2026-11-29T22:09:47.103Z"
+    },
+    "51c7b1f3d275eedee88b5a234d99f94eaa3e0d74": {
+      "hash": "d48be1f3321a0ff893ab758f1674ea8f3ab7a339f36fce627b3fb4d47d6ae141",
+      "subject": "btcnotar 0.5.0: client.now(), MempoolProvider.fetchTip(), CLI 'now', default server www.btcnotar.com (#28)",
+      "date": "2026-11-29T23:12:56+02:00",
+      "submittedAt": "2026-11-29T21:13:04.367Z",
+      "status": "pending",
+      "nextSettleAt": "2026-11-29T22:09:47.103Z"
     }
   },
   "files": {}
