@@ -88,7 +88,9 @@ async function start({ app, getNotary, queueHash, verifyHash, proofFileFor, publ
     let pool = givenPool;
     if (!pool) {
         const { SimplePool, useWebSocketImplementation } = await import("nostr-tools/pool");
-        if (typeof globalThis.WebSocket === "undefined") useWebSocketImplementation((await import("ws")).default);
+        // Always the "ws" package: with Node's built-in WebSocket, a relay error makes nostr-tools
+        // loop (onerror -> close -> onerror) until the stack overflows and the whole server crashes.
+        useWebSocketImplementation((await import("ws")).default);
         pool = new SimplePool();
     }
 
@@ -117,7 +119,11 @@ async function start({ app, getNotary, queueHash, verifyHash, proofFileFor, publ
     const sign = (tmpl) => finalizeEvent({ created_at: Math.floor(Date.now() / 1000), content: "", tags: [], ...tmpl }, sk);
     async function publish(ev, extraRelays = []) {
         const targets = [...new Set([...RELAYS, ...extraRelays.filter((r) => /^wss:\/\//.test(r))])].slice(0, 8);
-        const results = await Promise.allSettled(pool.publish(targets, ev));
+        // A relay that never answers must not block anything: give up after 10 s.
+        const results = await Promise.race([
+            Promise.allSettled(pool.publish(targets, ev)),
+            new Promise((r) => setTimeout(() => r([]), 10_000).unref?.()),
+        ]);
         const ok = results.filter((r) => r.status === "fulfilled").length;
         if (!ok) log(`nostr: kind ${ev.kind} not accepted by any relay`);
         return ok;

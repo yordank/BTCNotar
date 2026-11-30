@@ -593,7 +593,8 @@ app.delete("/mcp", mcpNotAllowed);
 app.get("/", (req, res) => res.redirect("/home.html"));
 
 // Nostr: DVM (NIP-90 kind 5906), NIP-89 handler, notes for new Bitcoin batches, NIP-05. Off unless NOSTR_ENABLED=1.
-await startNostr({
+// Not awaited: relays can be slow or down, and the site must start anyway.
+void startNostr({
     app,
     getNotary: () => notary,
     queueHash,

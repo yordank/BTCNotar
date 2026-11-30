@@ -56,7 +56,8 @@ export async function mountX402(app, { handler, log = console.log, env = process
         const { paymentMiddlewareFromHTTPServer } = await import("@x402/express");
         const { declareDiscoveryExtension } = await import("@x402/extensions/bazaar");
 
-        const server = await createX402Server({
+        const timeout = new Promise((_, rej) => setTimeout(() => rej(new Error("timeout after 20 s")), 20_000).unref?.());
+        const server = await Promise.race([timeout, createX402Server({
             apiKeyId: env.CDP_API_KEY_ID,
             apiKeySecret: env.CDP_API_KEY_SECRET,
             environment,
@@ -80,7 +81,7 @@ export async function mountX402(app, { handler, log = console.log, env = process
                     },
                 },
             },
-        });
+        })]);
 
         app.use(paymentMiddlewareFromHTTPServer(server));
         app.post(X402_PATH, handler);
