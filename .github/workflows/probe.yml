@@ -5,9 +5,15 @@ jobs:
     if: github.ref == 'refs/heads/probe-live'
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
       - run: |
-          for H in https://www.btcnotar.com https://proofofexistance-production.up.railway.app; do
-            for p in /api/stats /api/nostr; do
-              curl -s -m 30 -o /tmp/o -w "RESULT $H$p %{http_code}\n" "$H$p"; head -c 160 /tmp/o | tr '\n' ' '; echo
-            done
-          done
+          cd examples/webapp
+          WIF=$(node -e 'const ecc=require("tiny-secp256k1");const {ECPairFactory}=require("ecpair");const b=require("bitcoinjs-lib");console.log(ECPairFactory(ecc).makeRandom({network:b.networks.bitcoin}).toWIF())')
+          D=$(mktemp -d)
+          OPRETURN_WIF_MAINNET=$WIF NOSTR_ENABLED=1 NOSTR_RELAYS="wss://relay.nostr.band,wss://does-not-exist.invalid,wss://echo.websocket.org,wss://ws.postman-echo.com/raw" PORT=4999 DATA_DIR=$D node server.js > /tmp/srv.log 2>&1 &
+          for t in 20 60 120; do sleep $((t==20?20:t==60?40:60)); echo "RESULT t=$t $(curl -s -m 10 -o /dev/null -w '%{http_code}' localhost:4999/api/stats) $(curl -s -m 10 -o /dev/null -w '%{http_code}' localhost:4999/api/nostr)"; done
+          echo "----- LOG"; grep -v "^\s*at " /tmp/srv.log | head -40; echo "----- STACK"; grep -B2 -A12 "Error" /tmp/srv.log | head -40
