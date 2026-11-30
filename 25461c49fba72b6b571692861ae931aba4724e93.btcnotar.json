@@ -1,0 +1,15 @@
+{
+  "format": "btcnotar-proof",
+  "version": 1,
+  "hash": "e8fd68bc276bf8bafa83af45af71c76092f63842a2acabecfb495208e6650f3b",
+  "merkleRoot": "438b4f4aedeeb432983805e107af797790f825693704351409bdcdd8509edf86",
+  "proof": [],
+  "txid": "46255ab4936c481c17ec34b98f87e5b913f1b90608bb302c7cadffdee916a187",
+  "network": "mainnet",
+  "blockHeight": 978171,
+  "blockHash": "00000000000000000000274e78aff621514b24cc1dcf2abfcd3249e8b4fd89fe",
+  "blockTime": 1796028735,
+  "date": "2026-11-30T08:52:15.000Z",
+  "server": "https://proofofexistance-production.up.railway.app",
+  "savedAt": "2026-11-30T09:01:15.811Z"
+}

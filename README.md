@@ -2,7 +2,7 @@
 
 The commits and files of this repository are anchored on the Bitcoin blockchain with [btcnotar](https://btcnotar.com).
 
-**80** commits · **0** files · **79** in a Bitcoin block · **5** Bitcoin transactions · updated 2026-11-30 07:40 UTC
+**80** commits · **0** files · **80** in a Bitcoin block · **6** Bitcoin transactions · updated 2026-11-30 09:01 UTC
 
 ## How to check a commit yourself
 
@@ -16,7 +16,7 @@ The commit object contains the tree, the parents, the author and the message, so
 
 | commit | date | message | status | Bitcoin tx | proof |
 |---|---|---|---|---|---|
-| [`25461c4`](https://github.com/yordank/BTCNotar/commit/25461c49fba72b6b571692861ae931aba4724e93) | 2026-11-30 | Nostr: DVM kind 5906 (Bitcoin timestamps), NIP-89 handler, notes for n | 🕐 in queue |  |  |
+| [`25461c4`](https://github.com/yordank/BTCNotar/commit/25461c49fba72b6b571692861ae931aba4724e93) | 2026-11-30 | Nostr: DVM kind 5906 (Bitcoin timestamps), NIP-89 handler, notes for n | ✅ block 978171 | [46255ab493…](https://mempool.space/tx/46255ab4936c481c17ec34b98f87e5b913f1b90608bb302c7cadffdee916a187) | [json](./25461c49fba72b6b571692861ae931aba4724e93.btcnotar.json) |
 | [`96c2a90`](https://github.com/yordank/BTCNotar/commit/96c2a90f2f37e655a394e0c70cadb142d2fb58f3) | 2026-11-29 | x402: paid route for AI agents (USDC on Base), listed in the x402 Baza | ✅ block 978120 | [765c0cbd97…](https://mempool.space/tx/765c0cbd978b91271bfcc379a1cc4ab1a1d3dc2f3744ab1ae2b3923bd0b3379b) | [json](./96c2a90f2f37e655a394e0c70cadb142d2fb58f3.btcnotar.json) |
 | [`88db262`](https://github.com/yordank/BTCNotar/commit/88db2624605202f5731f433fd5aa6d43eb970fa4) | 2026-11-29 | Stats: show Bitcoin confirmations, do not count catalog bots as real u | ✅ block 978120 | [765c0cbd97…](https://mempool.space/tx/765c0cbd978b91271bfcc379a1cc4ab1a1d3dc2f3744ab1ae2b3923bd0b3379b) | [json](./88db2624605202f5731f433fd5aa6d43eb970fa4.btcnotar.json) |
 | [`51c7b1f`](https://github.com/yordank/BTCNotar/commit/51c7b1f3d275eedee88b5a234d99f94eaa3e0d74) | 2026-11-29 | btcnotar 0.5.0: client.now(), MempoolProvider.fetchTip(), CLI 'now', d | ✅ block 978120 | [765c0cbd97…](https://mempool.space/tx/765c0cbd978b91271bfcc379a1cc4ab1a1d3dc2f3744ab1ae2b3923bd0b3379b) | [json](./51c7b1f3d275eedee88b5a234d99f94eaa3e0d74.btcnotar.json) |
