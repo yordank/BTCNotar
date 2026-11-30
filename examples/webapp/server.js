@@ -7,6 +7,7 @@ import { createRemoteServer } from "btcnotar-mcp";
 import { createStats } from "./stats.js";
 import { mountDiscovery } from "./discovery.js";
 import { mountX402, X402_PATH } from "./x402.js";
+import { startNostr } from "./nostr.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 
 // Breez SDK Spark (CJS)
@@ -590,6 +591,18 @@ app.get("/mcp", mcpNotAllowed);
 app.delete("/mcp", mcpNotAllowed);
 
 app.get("/", (req, res) => res.redirect("/home.html"));
+
+// Nostr: DVM (NIP-90 kind 5906), NIP-89 handler, notes for new Bitcoin batches, NIP-05. Off unless NOSTR_ENABLED=1.
+await startNostr({
+    app,
+    getNotary: () => notary,
+    queueHash,
+    verifyHash,
+    proofFileFor,
+    publicUrl: PUBLIC_URL,
+    dataDir: DATA_DIR || ".",
+    stats,
+});
 
 app.listen(PORT, () => {
     console.log(`✅ Server running on port ${PORT}, data in ${DATA_DIR || "./"}`);
