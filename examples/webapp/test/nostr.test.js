@@ -162,3 +162,43 @@ test("off unless NOSTR_ENABLED", async () => {
     const r = await startNostr({ app: express(), env: {}, log: () => {} });
     assert.equal(r, null);
 });
+
+test("relay pool: OK, bad JSON, silent and dead relays never crash; events are signature-checked", async () => {
+    const { WebSocketServer, default: WS } = await import("ws");
+    const { createRelayPool } = await import("../nostr.js");
+    const good = new WebSocketServer({ port: 0 });
+    const junk = new WebSocketServer({ port: 0 });
+    const silent = new WebSocketServer({ port: 0 });
+    good.on("connection", (s) =>
+        s.on("message", (d) => {
+            const m = JSON.parse(String(d));
+            if (m[0] === "EVENT") s.send(JSON.stringify(["OK", m[1].id, true, ""]));
+            if (m[0] === "REQ") {
+                const sk = generateSecretKey();
+                const okEv = finalizeEvent({ kind: DVM_KIND, created_at: 5, content: "", tags: [["i", "x", "text"]] }, sk);
+                const forged = { ...okEv, content: "changed" };
+                s.send("not json");
+                s.send(JSON.stringify(["EVENT", m[1], forged]));
+                s.send(JSON.stringify(["EVENT", m[1], okEv]));
+            }
+        })
+    );
+    junk.on("connection", (s) => s.on("message", () => s.send("Request served by echo")));
+    silent.on("connection", () => {});
+    const url = (srv) => `ws://127.0.0.1:${srv.address().port}`;
+    const pool = createRelayPool(WS, { verifyEvent });
+    const ev = finalizeEvent({ kind: 1, created_at: 1, content: "hi", tags: [] }, generateSecretKey());
+    const t0 = Date.now();
+    const res = await Promise.allSettled(pool.publish([url(good), url(junk), "ws://127.0.0.1:1", "wss://does-not-exist.invalid"], ev));
+    assert.equal(res[0].status, "fulfilled");
+    assert.ok(res.slice(1).every((r) => r.status === "rejected"));
+    assert.ok(Date.now() - t0 < 12_000);
+
+    const got = [];
+    const sub = pool.subscribeMany([url(good), url(junk), url(silent), "ws://127.0.0.1:1"], () => [{ kinds: [DVM_KIND] }], { onevent: (e) => got.push(e) });
+    await new Promise((r) => setTimeout(r, 500));
+    sub.close();
+    assert.equal(got.length, 1, "only the correctly signed event");
+    assert.equal(got[0].content, "");
+    for (const s of [good, junk, silent]) s.close();
+});
