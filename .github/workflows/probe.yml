@@ -6,7 +6,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          sleep 30
-          for p in /api/stats /api/nostr /.well-known/nostr.json /; do
-            curl -s -m 30 -o /tmp/o -w "RESULT $p %{http_code}\n" "https://www.btcnotar.com$p"; head -c 200 /tmp/o | tr '\n' ' '; echo
+          for H in https://www.btcnotar.com https://proofofexistance-production.up.railway.app; do
+            for p in /api/stats /api/nostr; do
+              curl -s -m 30 -o /tmp/o -w "RESULT $H$p %{http_code}\n" "$H$p"; head -c 160 /tmp/o | tr '\n' ' '; echo
+            done
           done
