@@ -1,0 +1,296 @@
+// BTCNotar on Nostr.
+//
+// 1. Data Vending Machine (NIP-90), job kind 5906 "Hash timestamping on Bitcoin":
+//      request  kind 5906  tags ["i", <sha256 hex | text>, "text"] or ["i", <event id>, "event"]  (max 20 inputs)
+//      feedback kind 7000  status "processing" with the time of the next Bitcoin batch
+//      result   kind 6906  content = JSON { proofs: [<btcnotar proof file>, ...] } when all inputs are in a block
+//    Free, like the HTTP queue. Limit: 30 new hashes per hour per pubkey.
+//    A "text" input that is 64 hex chars is taken as a SHA-256 hash; any other text is hashed (SHA-256, UTF-8).
+//    An "event" input is a Nostr event id, which is already a SHA-256 hash of the event.
+// 2. NIP-89 handler announcement (kind 31990) so Nostr clients and agents can find the DVM.
+// 3. A public note (kind 1) for every new Bitcoin transaction (txid, Merkle root, number of hashes).
+// 4. Profile (kind 0) and NIP-05: GET /.well-known/nostr.json -> btcnotar@www.btcnotar.com
+//
+// Turned on by NOSTR_ENABLED=1. Key: NOSTR_SECRET_KEY (nsec or hex); if not set, a key is created
+// once and kept in DATA_DIR/nostr-key.json (it never leaves the server).
+// Relays: NOSTR_RELAYS (comma separated), default below.
+
+import fs from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
+
+export const DVM_KIND = 5906;
+export const RESULT_KIND = DVM_KIND + 1000;
+const DEFAULT_RELAYS = ["wss://relay.damus.io", "wss://nos.lol", "wss://relay.primal.net", "wss://relay.nostr.band"];
+const MAX_INPUTS = 20;
+const PER_HOUR = 30;
+const JOB_TTL_MS = 48 * 3600_000;
+const TICK_MS = 2 * 60_000;
+
+const sha256 = (s) => crypto.createHash("sha256").update(String(s), "utf8").digest("hex");
+const isHash = (s) => /^[0-9a-f]{64}$/i.test(String(s || ""));
+
+/** Turn the "i" tags of a job request into hashes. Exported for tests. */
+export function inputsToHashes(tags) {
+    const inputs = (tags || []).filter((t) => t[0] === "i").slice(0, MAX_INPUTS);
+    const out = [];
+    for (const t of inputs) {
+        const [, data, type = "text"] = t;
+        if (type === "event" && isHash(data)) out.push({ input: t, hash: data.toLowerCase(), from: "event" });
+        else if (type === "text" && isHash(data)) out.push({ input: t, hash: data.toLowerCase(), from: "hash" });
+        else if (type === "text" && data) out.push({ input: t, hash: sha256(data), from: "text" });
+    }
+    return out;
+}
+
+function readJson(file, fallback) {
+    try {
+        return JSON.parse(fs.readFileSync(file, "utf8"));
+    } catch {
+        return fallback;
+    }
+}
+function writeJson(file, value, mode) {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    const tmp = file + ".tmp";
+    fs.writeFileSync(tmp, JSON.stringify(value, null, 2), mode ? { mode } : undefined);
+    fs.renameSync(tmp, file);
+}
+
+/**
+ * @param {object} o
+ * @param {import("express").Express} o.app
+ * @param {() => any} o.getNotary         returns the BTCNotar instance or null
+ * @param {(n, hash, opts) => Promise<object>} o.queueHash
+ * @param {(n, hash) => Promise<object>} o.verifyHash
+ * @param {(n, hash, server) => Promise<object>} o.proofFileFor
+ * @param {string} o.publicUrl
+ * @param {string} o.dataDir
+ * @param {object} [o.stats]             createStats() result (optional)
+ * @param {object} [o.pool]              a nostr-tools SimplePool (tests pass a fake)
+ */
+export async function startNostr(o) {
+    const { app, env = process.env, log = console.log } = o;
+    if (env.NOSTR_ENABLED !== "1" && env.NOSTR_ENABLED !== "true") {
+        log("nostr: off (set NOSTR_ENABLED=1 to turn it on)");
+        return null;
+    }
+    try {
+        return await start(o);
+    } catch (e) {
+        log(`nostr: could not start (${e?.message || e}) — the site keeps working without it`);
+        return null;
+    }
+}
+
+async function start({ app, getNotary, queueHash, verifyHash, proofFileFor, publicUrl, dataDir, stats, pool: givenPool, env = process.env, log = console.log }) {
+    const { finalizeEvent, getPublicKey, generateSecretKey, nip19 } = await import("nostr-tools");
+    let pool = givenPool;
+    if (!pool) {
+        const { SimplePool, useWebSocketImplementation } = await import("nostr-tools/pool");
+        if (typeof globalThis.WebSocket === "undefined") useWebSocketImplementation((await import("ws")).default);
+        pool = new SimplePool();
+    }
+
+    // ---- key ----
+    let sk;
+    const raw = (env.NOSTR_SECRET_KEY || "").trim();
+    if (raw.startsWith("nsec")) sk = nip19.decode(raw).data;
+    else if (isHash(raw)) sk = Uint8Array.from(Buffer.from(raw, "hex"));
+    else {
+        const keyFile = path.join(dataDir, "nostr-key.json");
+        const saved = readJson(keyFile, null);
+        if (saved?.sk && isHash(saved.sk)) sk = Uint8Array.from(Buffer.from(saved.sk, "hex"));
+        else {
+            sk = generateSecretKey();
+            writeJson(keyFile, { sk: Buffer.from(sk).toString("hex"), createdAt: new Date().toISOString() }, 0o600);
+            log("nostr: created a new key in " + keyFile);
+        }
+    }
+    const pk = getPublicKey(sk);
+    const npub = nip19.npubEncode(pk);
+    const relays = (env.NOSTR_RELAYS || "").split(",").map((s) => s.trim()).filter(Boolean);
+    const RELAYS = relays.length ? relays : DEFAULT_RELAYS;
+    const base = publicUrl.replace(/\/+$/, "");
+    const host = new URL(base).host;
+
+    const sign = (tmpl) => finalizeEvent({ created_at: Math.floor(Date.now() / 1000), content: "", tags: [], ...tmpl }, sk);
+    async function publish(ev, extraRelays = []) {
+        const targets = [...new Set([...RELAYS, ...extraRelays.filter((r) => /^wss:\/\//.test(r))])].slice(0, 8);
+        const results = await Promise.allSettled(pool.publish(targets, ev));
+        const ok = results.filter((r) => r.status === "fulfilled").length;
+        if (!ok) log(`nostr: kind ${ev.kind} not accepted by any relay`);
+        return ok;
+    }
+
+    // ---- state on disk ----
+    const jobsFile = path.join(dataDir, "nostr-jobs.json");
+    const state = readJson(jobsFile, { jobs: {}, announced: [], seen: [] });
+    state.jobs ||= {};
+    state.announced ||= [];
+    state.seen ||= [];
+    const save = () => writeJson(jobsFile, state);
+
+    // ---- NIP-05 + info ----
+    app.get("/.well-known/nostr.json", (req, res) => {
+        res.set("Access-Control-Allow-Origin", "*");
+        res.json({ names: { btcnotar: pk, _: pk }, relays: { [pk]: RELAYS } });
+    });
+    app.get("/api/nostr", (req, res) => {
+        res.json({ npub, pubkey: pk, nip05: `btcnotar@${host}`, relays: RELAYS, dvm: { requestKind: DVM_KIND, resultKind: RESULT_KIND } });
+    });
+
+    // ---- profile + NIP-89 handler (on every start; replaceable events) ----
+    const about =
+        "Free Bitcoin timestamps. Send a SHA-256 hash (or text, or a Nostr event id) and get a proof that it existed, anchored in a Bitcoin block. " +
+        `DVM kind ${DVM_KIND}. Only hashes are sent. ${base}`;
+    await publish(
+        sign({
+            kind: 0,
+            content: JSON.stringify({ name: "BTCNotar", display_name: "BTCNotar", about, picture: `${base}/icon.png`, website: base, nip05: `btcnotar@${host}`, bot: true }),
+        })
+    );
+    await publish(
+        sign({
+            kind: 31990,
+            content: JSON.stringify({
+                name: "BTCNotar — Bitcoin timestamps",
+                about:
+                    `Job kind ${DVM_KIND}: timestamp up to ${MAX_INPUTS} inputs per job on Bitcoin. Input "i" tags: a SHA-256 hash or any text ("text"), or a Nostr event id ("event"). ` +
+                    `Feedback (kind 7000) says when the next Bitcoin batch goes out (about every hour). Result (kind ${RESULT_KIND}) has the proof files, verifiable with only the blockchain. Free.`,
+                picture: `${base}/icon.png`,
+                website: base,
+                encryptionSupported: false,
+            }),
+            tags: [
+                ["d", "btcnotar-timestamp"],
+                ["k", String(DVM_KIND)],
+                ["t", "bitcoin"],
+                ["t", "timestamp"],
+                ["t", "notarization"],
+            ],
+        })
+    );
+    log(`nostr: on — ${npub}, DVM kind ${DVM_KIND}, relays ${RELAYS.join(", ")}`);
+
+    // ---- incoming jobs ----
+    const hourly = new Map(); // pubkey -> [timestamps]
+    function allow(pubkey, n) {
+        const now = Date.now();
+        const list = (hourly.get(pubkey) || []).filter((t) => now - t < 3600_000);
+        if (list.length + n > PER_HOUR) return false;
+        for (let i = 0; i < n; i++) list.push(now);
+        hourly.set(pubkey, list);
+        return true;
+    }
+    const feedback = (job, status, info, relayHints = []) =>
+        publish(
+            sign({
+                kind: 7000,
+                tags: [
+                    ["status", status, info],
+                    ["e", job.id],
+                    ["p", job.pubkey],
+                ],
+            }),
+            relayHints
+        );
+
+    async function onJob(ev) {
+        if (state.seen.includes(ev.id) || state.jobs[ev.id]) return;
+        state.seen.push(ev.id);
+        if (state.seen.length > 2000) state.seen.splice(0, state.seen.length - 2000);
+        const targeted = ev.tags.filter((t) => t[0] === "p").map((t) => t[1]);
+        if (targeted.length && !targeted.includes(pk)) return save(); // job for another provider
+        const relayHints = (ev.tags.find((t) => t[0] === "relays") || []).slice(1);
+        const items = inputsToHashes(ev.tags);
+        if (!items.length) return feedback(ev, "error", "no valid input: send i tags with a sha256 hash, text, or an event id", relayHints);
+        if (!allow(ev.pubkey, items.length)) return feedback(ev, "error", `limit: ${PER_HOUR} hashes per hour per pubkey`, relayHints);
+        const n = getNotary();
+        if (!n) return feedback(ev, "error", "notary is not running", relayHints);
+        let next = null;
+        for (const it of items) {
+            const st = await queueHash(n, it.hash, { ip: "nostr:" + ev.pubkey, admin: true });
+            next = st?.nextSettleAt || next;
+        }
+        state.jobs[ev.id] = { id: ev.id, pubkey: ev.pubkey, request: ev, items, relayHints, createdAt: Date.now() };
+        save();
+        stats?.bump?.("hashesSubmitted", items.length);
+        stats?.bump?.("nostrJobs");
+        stats?.event?.("agent", "Nostr DVM job: timestamp", items.length);
+        await feedback(ev, "processing", `queued ${items.length} hash(es); in Bitcoin with the next batch${next ? " at " + next : ""} (about every hour)`, relayHints);
+        await tick(); // maybe already anchored
+    }
+
+    // ---- results + announcements ----
+    let ticking = false;
+    async function tick() {
+        if (ticking) return;
+        ticking = true;
+        try {
+            const n = getNotary();
+            if (!n) return;
+            for (const job of Object.values(state.jobs)) {
+                if (Date.now() - job.createdAt > JOB_TTL_MS) {
+                    await feedback(job, "error", "not anchored within 48 hours", job.relayHints);
+                    delete state.jobs[job.id];
+                    continue;
+                }
+                const checks = await Promise.all(job.items.map((it) => verifyHash(n, it.hash).catch(() => null)));
+                if (!checks.every((c) => c?.valid)) continue;
+                const proofs = await Promise.all(job.items.map((it) => proofFileFor(n, it.hash, base)));
+                await publish(
+                    sign({
+                        kind: RESULT_KIND,
+                        content: JSON.stringify({ proofs }),
+                        tags: [["request", JSON.stringify(job.request)], ["e", job.id], ["p", job.pubkey], ...job.items.map((it) => it.input), ["t", "bitcoin"]],
+                    }),
+                    job.relayHints
+                );
+                delete state.jobs[job.id];
+                stats?.event?.("proof", "Nostr DVM result: proof published", job.items.length);
+            }
+
+            // public note for each new Bitcoin transaction
+            const batches = (await n.store.listBatches()).filter((b) => b.txid && b.status !== "signed");
+            if (!state.announcedInit) {
+                state.announced = batches.map((b) => b.txid); // do not post old ones
+                state.announcedInit = true;
+            }
+            for (const b of batches) {
+                if (state.announced.includes(b.txid)) continue;
+                const count = Array.isArray(b.hashes) ? new Set(b.hashes).size : "";
+                await publish(
+                    sign({
+                        kind: 1,
+                        content:
+                            `New Bitcoin timestamp batch${count ? `: ${count} hash${count === 1 ? "" : "es"}` : ""}.\n\n` +
+                            `Tx: https://mempool.space/tx/${b.txid}\nMerkle root: ${b.merkleRoot}\n\n` +
+                            `Timestamp your own data for free: ${base} (or Nostr DVM kind ${DVM_KIND})`,
+                        tags: [
+                            ["t", "bitcoin"],
+                            ["t", "timestamp"],
+                            ["r", `https://mempool.space/tx/${b.txid}`],
+                        ],
+                    })
+                );
+                state.announced.push(b.txid);
+            }
+            if (state.announced.length > 500) state.announced.splice(0, state.announced.length - 500);
+            save();
+        } catch (e) {
+            log("nostr: tick error " + (e?.message || e));
+        } finally {
+            ticking = false;
+        }
+    }
+
+    pool.subscribeMany(RELAYS, [{ kinds: [DVM_KIND], since: Math.floor(Date.now() / 1000) - 600 }], {
+        onevent: (ev) => onJob(ev).catch((e) => log("nostr: job error " + (e?.message || e))),
+    });
+    const timer = setInterval(tick, TICK_MS);
+    timer.unref?.();
+    tick();
+
+    return { pubkey: pk, npub, relays: RELAYS, onJob, tick, state };
+}

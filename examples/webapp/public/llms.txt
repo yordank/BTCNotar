@@ -28,6 +28,12 @@ Base: https://www.btcnotar.com — OpenAPI spec: https://www.btcnotar.com/openap
 
 Limit: 30 new hashes per minute per IP. Free.
 
+## Nostr (Data Vending Machine, NIP-90)
+
+- Job request kind `5906`: tags `["i", "<sha256 hex or any text>", "text"]` or `["i", "<event id>", "event"]`, up to 20 inputs. Text that is not a hash is hashed (SHA-256, UTF-8).
+- Feedback kind `7000` (`processing`, with the time of the next Bitcoin batch), result kind `6906` with `content = {"proofs": [...]}` when all inputs are in a block.
+- Free, 30 hashes per hour per pubkey. Identity and relays: https://www.btcnotar.com/api/nostr (NIP-05 `btcnotar@www.btcnotar.com`).
+
 ## Libraries and tools
 
 - Node.js: `npm install btcnotar` — https://www.npmjs.com/package/btcnotar
