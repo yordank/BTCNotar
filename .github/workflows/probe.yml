@@ -6,5 +6,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          sleep 20
-          for p in /api/stats /llms.txt; do curl -s -m 30 -o /dev/null -w "RESULT $p %{http_code}\n" "https://www.btcnotar.com$p"; done
+          curl -s -m 30 -w "\nRESULT code=%{http_code}\n" https://www.btcnotar.com/api/nostr | sed 's/^/RESULT /'
