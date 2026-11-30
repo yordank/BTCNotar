@@ -21,7 +21,7 @@ import crypto from "node:crypto";
 
 export const DVM_KIND = 5906;
 export const RESULT_KIND = DVM_KIND + 1000;
-const DEFAULT_RELAYS = ["wss://relay.damus.io", "wss://nos.lol", "wss://relay.primal.net", "wss://relay.nostr.band"];
+const DEFAULT_RELAYS = ["wss://relay.damus.io", "wss://nos.lol", "wss://relay.primal.net", "wss://nostr.mom"];
 const MAX_INPUTS = 20;
 const PER_HOUR = 30;
 const JOB_TTL_MS = 48 * 3600_000;
@@ -29,6 +29,101 @@ const TICK_MS = 2 * 60_000;
 
 const sha256 = (s) => crypto.createHash("sha256").update(String(s), "utf8").digest("hex");
 const isHash = (s) => /^[0-9a-f]{64}$/i.test(String(s || ""));
+
+/**
+ * Small relay client on top of the "ws" package. nostr-tools' SimplePool crashed the process:
+ * when a relay is slow or down it closes the socket in a way that emits an unhandled 'error'.
+ * Here every socket always has an error listener, every JSON.parse is guarded, and incoming
+ * events are signature-checked before use.
+ */
+export function createRelayPool(WebSocket, { verifyEvent, log = () => {} } = {}) {
+    const subs = []; // { filters, onevent, sockets: Map(url -> ws) }
+    const open = (url) => {
+        const ws = new WebSocket(url, { handshakeTimeout: 10_000 });
+        ws.on("error", () => {}); // never unhandled
+        return ws;
+    };
+    const parse = (data) => {
+        try {
+            return JSON.parse(String(data));
+        } catch {
+            return null;
+        }
+    };
+
+    function publishOne(url, ev) {
+        return new Promise((resolve, reject) => {
+            let done = false;
+            const ws = open(url);
+            const finish = (ok, why) => {
+                if (done) return;
+                done = true;
+                clearTimeout(timer);
+                try {
+                    ws.terminate();
+                } catch {}
+                ok ? resolve(why) : reject(new Error(why));
+            };
+            const timer = setTimeout(() => finish(false, "timeout"), 10_000);
+            timer.unref?.();
+            ws.on("open", () => ws.send(JSON.stringify(["EVENT", ev])));
+            ws.on("message", (data) => {
+                const m = parse(data);
+                if (Array.isArray(m) && m[0] === "OK" && m[1] === ev.id) finish(m[2] === true, m[3] || (m[2] ? "ok" : "rejected"));
+            });
+            ws.on("error", (e) => finish(false, e?.message || "error"));
+            ws.on("close", () => finish(false, "closed"));
+        });
+    }
+
+    function connectSub(sub, url, attempt = 0) {
+        if (sub.closed) return;
+        const ws = open(url);
+        sub.sockets.set(url, ws);
+        const id = "btcnotar-" + Math.random().toString(36).slice(2, 10);
+        ws.on("open", () => {
+            attempt = 0;
+            ws.send(JSON.stringify(["REQ", id, ...sub.filters()]));
+        });
+        ws.on("message", (data) => {
+            const m = parse(data);
+            if (!Array.isArray(m) || m[0] !== "EVENT" || m[1] !== id) return;
+            const ev = m[2];
+            if (!ev || typeof ev !== "object" || !verifyEvent(ev)) return;
+            try {
+                sub.onevent(ev);
+            } catch (e) {
+                log("nostr: handler error " + (e?.message || e));
+            }
+        });
+        ws.on("close", () => {
+            if (sub.closed) return;
+            const wait = Math.min(300_000, 5_000 * 2 ** Math.min(attempt, 6)); // 5 s .. 5 min
+            const t = setTimeout(() => connectSub(sub, url, attempt + 1), wait);
+            t.unref?.();
+        });
+    }
+
+    return {
+        publish: (relays, ev) => relays.map((url) => publishOne(url, ev)),
+        // filters may be a function so a reconnect asks only for new events
+        subscribeMany(relays, filters, { onevent }) {
+            const sub = { filters: typeof filters === "function" ? filters : () => filters, onevent, sockets: new Map(), closed: false };
+            subs.push(sub);
+            for (const url of relays) connectSub(sub, url);
+            return {
+                close() {
+                    sub.closed = true;
+                    for (const ws of sub.sockets.values()) {
+                        try {
+                            ws.terminate();
+                        } catch {}
+                    }
+                },
+            };
+        },
+    };
+}
 
 /** Turn the "i" tags of a job request into hashes. Exported for tests. */
 export function inputsToHashes(tags) {
@@ -84,15 +179,8 @@ export async function startNostr(o) {
 }
 
 async function start({ app, getNotary, queueHash, verifyHash, proofFileFor, publicUrl, dataDir, stats, pool: givenPool, env = process.env, log = console.log }) {
-    const { finalizeEvent, getPublicKey, generateSecretKey, nip19 } = await import("nostr-tools");
-    let pool = givenPool;
-    if (!pool) {
-        const { SimplePool, useWebSocketImplementation } = await import("nostr-tools/pool");
-        // Always the "ws" package: with Node's built-in WebSocket, a relay error makes nostr-tools
-        // loop (onerror -> close -> onerror) until the stack overflows and the whole server crashes.
-        useWebSocketImplementation((await import("ws")).default);
-        pool = new SimplePool();
-    }
+    const { finalizeEvent, getPublicKey, generateSecretKey, verifyEvent, nip19 } = await import("nostr-tools");
+    const pool = givenPool || createRelayPool((await import("ws")).default, { verifyEvent, log });
 
     // ---- key ----
     let sk;
@@ -291,8 +379,12 @@ async function start({ app, getNotary, queueHash, verifyHash, proofFileFor, publ
         }
     }
 
-    pool.subscribeMany(RELAYS, [{ kinds: [DVM_KIND], since: Math.floor(Date.now() / 1000) - 600 }], {
-        onevent: (ev) => onJob(ev).catch((e) => log("nostr: job error " + (e?.message || e))),
+    let lastSeen = Math.floor(Date.now() / 1000) - 600;
+    pool.subscribeMany(RELAYS, () => [{ kinds: [DVM_KIND], since: lastSeen }], {
+        onevent: (ev) => {
+            lastSeen = Math.max(lastSeen, Math.min(ev.created_at || 0, Math.floor(Date.now() / 1000)) - 60);
+            onJob(ev).catch((e) => log("nostr: job error " + (e?.message || e)));
+        },
     });
     const timer = setInterval(tick, TICK_MS);
     timer.unref?.();
