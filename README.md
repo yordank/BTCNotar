@@ -2,7 +2,7 @@
 
 The commits and files of this repository are anchored on the Bitcoin blockchain with [btcnotar](https://btcnotar.com).
 
-**79** commits · **0** files · **75** in a Bitcoin block · **4** Bitcoin transactions · updated 2026-11-29 21:44 UTC
+**79** commits · **0** files · **79** in a Bitcoin block · **5** Bitcoin transactions · updated 2026-11-30 03:26 UTC
 
 ## How to check a commit yourself
 
@@ -16,10 +16,10 @@ The commit object contains the tree, the parents, the author and the message, so
 
 | commit | date | message | status | Bitcoin tx | proof |
 |---|---|---|---|---|---|
-| [`96c2a90`](https://github.com/yordank/BTCNotar/commit/96c2a90f2f37e655a394e0c70cadb142d2fb58f3) | 2026-11-29 | x402: paid route for AI agents (USDC on Base), listed in the x402 Baza | 🕐 in queue |  |  |
-| [`88db262`](https://github.com/yordank/BTCNotar/commit/88db2624605202f5731f433fd5aa6d43eb970fa4) | 2026-11-29 | Stats: show Bitcoin confirmations, do not count catalog bots as real u | 🕐 in queue |  |  |
-| [`51c7b1f`](https://github.com/yordank/BTCNotar/commit/51c7b1f3d275eedee88b5a234d99f94eaa3e0d74) | 2026-11-29 | btcnotar 0.5.0: client.now(), MempoolProvider.fetchTip(), CLI 'now', d | 🕐 in queue |  |  |
-| [`2964438`](https://github.com/yordank/BTCNotar/commit/2964438d37fe434cf2ff13dacd679ce3461c2636) | 2026-11-29 | btcnotar-mcp 0.2.0 (now tool) + publish-npm workflow (#27) | 🕐 in queue |  |  |
+| [`96c2a90`](https://github.com/yordank/BTCNotar/commit/96c2a90f2f37e655a394e0c70cadb142d2fb58f3) | 2026-11-29 | x402: paid route for AI agents (USDC on Base), listed in the x402 Baza | ✅ block 978120 | [765c0cbd97…](https://mempool.space/tx/765c0cbd978b91271bfcc379a1cc4ab1a1d3dc2f3744ab1ae2b3923bd0b3379b) | [json](./96c2a90f2f37e655a394e0c70cadb142d2fb58f3.btcnotar.json) |
+| [`88db262`](https://github.com/yordank/BTCNotar/commit/88db2624605202f5731f433fd5aa6d43eb970fa4) | 2026-11-29 | Stats: show Bitcoin confirmations, do not count catalog bots as real u | ✅ block 978120 | [765c0cbd97…](https://mempool.space/tx/765c0cbd978b91271bfcc379a1cc4ab1a1d3dc2f3744ab1ae2b3923bd0b3379b) | [json](./88db2624605202f5731f433fd5aa6d43eb970fa4.btcnotar.json) |
+| [`51c7b1f`](https://github.com/yordank/BTCNotar/commit/51c7b1f3d275eedee88b5a234d99f94eaa3e0d74) | 2026-11-29 | btcnotar 0.5.0: client.now(), MempoolProvider.fetchTip(), CLI 'now', d | ✅ block 978120 | [765c0cbd97…](https://mempool.space/tx/765c0cbd978b91271bfcc379a1cc4ab1a1d3dc2f3744ab1ae2b3923bd0b3379b) | [json](./51c7b1f3d275eedee88b5a234d99f94eaa3e0d74.btcnotar.json) |
+| [`2964438`](https://github.com/yordank/BTCNotar/commit/2964438d37fe434cf2ff13dacd679ce3461c2636) | 2026-11-29 | btcnotar-mcp 0.2.0 (now tool) + publish-npm workflow (#27) | ✅ block 978120 | [765c0cbd97…](https://mempool.space/tx/765c0cbd978b91271bfcc379a1cc4ab1a1d3dc2f3744ab1ae2b3923bd0b3379b) | [json](./2964438d37fe434cf2ff13dacd679ce3461c2636.btcnotar.json) |
 | [`f5aadf2`](https://github.com/yordank/BTCNotar/commit/f5aadf285b72dd693d5ee7233694a87cd6b0b2ef) | 2026-11-29 | Agents: OpenAPI spec at /openapi.json, Docker MCP Catalog entry (regis | ✅ block 978113 | [5fb0112df0…](https://mempool.space/tx/5fb0112df0ab4fad9b19ed7272cb12beeafc56de113c4ccfc43b9a901438308a) | [json](./f5aadf285b72dd693d5ee7233694a87cd6b0b2ef.btcnotar.json) |
 | [`2109d35`](https://github.com/yordank/BTCNotar/commit/2109d355f0e81058c28f6660722ed027e2d6fa06) | 2026-11-29 | Landing page: live activity feed and AI reach numbers (#25) | ✅ block 978113 | [5fb0112df0…](https://mempool.space/tx/5fb0112df0ab4fad9b19ed7272cb12beeafc56de113c4ccfc43b9a901438308a) | [json](./2109d355f0e81058c28f6660722ed027e2d6fa06.btcnotar.json) |
 | [`406e6ef`](https://github.com/yordank/BTCNotar/commit/406e6ef10c1ddc337944324377d08ea9b3c5c464) | 2026-11-29 | MCP: add 'now' tool (current time + latest Bitcoin block), clearer not | ✅ block 978113 | [5fb0112df0…](https://mempool.space/tx/5fb0112df0ab4fad9b19ed7272cb12beeafc56de113c4ccfc43b9a901438308a) | [json](./406e6ef10c1ddc337944324377d08ea9b3c5c464.btcnotar.json) |

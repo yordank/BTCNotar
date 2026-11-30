@@ -908,32 +908,48 @@
       "subject": "btcnotar-mcp 0.2.0 (now tool) + publish-npm workflow (#27)",
       "date": "2026-11-29T23:09:34+02:00",
       "submittedAt": "2026-11-29T21:09:47.169Z",
-      "status": "pending",
-      "nextSettleAt": "2026-11-29T22:09:47.103Z"
+      "status": "anchored",
+      "nextSettleAt": "2026-11-29T22:09:47.103Z",
+      "txid": "765c0cbd978b91271bfcc379a1cc4ab1a1d3dc2f3744ab1ae2b3923bd0b3379b",
+      "blockHeight": 978120,
+      "blockTime": 1795990488,
+      "confirmed": true
     },
     "51c7b1f3d275eedee88b5a234d99f94eaa3e0d74": {
       "hash": "d48be1f3321a0ff893ab758f1674ea8f3ab7a339f36fce627b3fb4d47d6ae141",
       "subject": "btcnotar 0.5.0: client.now(), MempoolProvider.fetchTip(), CLI 'now', default server www.btcnotar.com (#28)",
       "date": "2026-11-29T23:12:56+02:00",
       "submittedAt": "2026-11-29T21:13:04.367Z",
-      "status": "pending",
-      "nextSettleAt": "2026-11-29T22:09:47.103Z"
+      "status": "anchored",
+      "nextSettleAt": "2026-11-29T22:09:47.103Z",
+      "txid": "765c0cbd978b91271bfcc379a1cc4ab1a1d3dc2f3744ab1ae2b3923bd0b3379b",
+      "blockHeight": 978120,
+      "blockTime": 1795990488,
+      "confirmed": true
     },
     "88db2624605202f5731f433fd5aa6d43eb970fa4": {
       "hash": "b476a211930574f786be0bbc2a18ef3b58a20d6d9905480330d19532f14bc414",
       "subject": "Stats: show Bitcoin confirmations, do not count catalog bots as real use (#29)",
       "date": "2026-11-29T23:28:57+02:00",
       "submittedAt": "2026-11-29T21:29:09.952Z",
-      "status": "pending",
-      "nextSettleAt": "2026-11-29T22:09:47.103Z"
+      "status": "anchored",
+      "nextSettleAt": "2026-11-29T22:09:47.103Z",
+      "txid": "765c0cbd978b91271bfcc379a1cc4ab1a1d3dc2f3744ab1ae2b3923bd0b3379b",
+      "blockHeight": 978120,
+      "blockTime": 1795990488,
+      "confirmed": true
     },
     "96c2a90f2f37e655a394e0c70cadb142d2fb58f3": {
       "hash": "9e6eeb412cfda20b19660fbff9fd1c5f63867b473193e23d38ba6789ae81c6c2",
       "subject": "x402: paid route for AI agents (USDC on Base), listed in the x402 Bazaar (#30)",
       "date": "2026-11-29T23:34:49+02:00",
       "submittedAt": "2026-11-29T21:35:06.767Z",
-      "status": "pending",
-      "nextSettleAt": "2026-11-29T22:09:47.103Z"
+      "status": "anchored",
+      "nextSettleAt": "2026-11-29T22:09:47.103Z",
+      "txid": "765c0cbd978b91271bfcc379a1cc4ab1a1d3dc2f3744ab1ae2b3923bd0b3379b",
+      "blockHeight": 978120,
+      "blockTime": 1795990488,
+      "confirmed": true
     }
   },
   "files": {}
