@@ -1,0 +1,22 @@
+name: probe
+on: push
+jobs:
+  probe:
+    if: github.ref == 'refs/heads/probe-stats'
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for U in https://www.btcnotar.com https://proofofexistance-production.up.railway.app; do
+            echo "== $U"
+            curl -s -m 30 -D /tmp/h -o /tmp/s.json -w "code=%{http_code} time=%{time_total}\n" "$U/api/stats"
+            grep -i -E "^(cache|age|x-|cf-|server|via)" /tmp/h || true
+            node -e '
+              const s=require("/tmp/s.json"); const u=s.usage||{}; const c=s.chain||{};
+              console.log("updatedAt", s.updatedAt);
+              console.log("chain", JSON.stringify({a:c.anchoredHashes,tx:c.transactions,conf:c.confirmedTransactions,pend:c.pendingHashes,next:c.nextSettleAt,recent:(c.recent||[]).map(r=>[r.txid.slice(0,8),r.hashes,r.createdAt,r.blockHeight])}));
+              console.log("usage", JSON.stringify({since:u.since,hashes:u.hashesSubmitted,checks:u.checks,proofs:u.proofDownloads,mcpCalls:u.mcpCalls,connects:u.mcpConnects,agent:u.agentConnects,bot:u.botConnects,x402:u.x402Paid,catalogs:u.catalogs,aiClients:u.aiClients,last:u.lastActivityAt}));
+              console.log("real", JSON.stringify(u.real));
+              for (const d of (u.daily||[]).slice(0,2)) console.log("day", JSON.stringify({date:d.date,hashes:d.hashesSubmitted,checks:d.checks,proofs:d.proofDownloads,mcpCalls:d.mcpCalls,connects:d.mcpConnects,agent:d.agentConnects,bot:d.botConnects,users:d.users,realUsers:d.realUsers,toolCalls:d.toolCalls,byClient:d.callsByClient,clients:Object.keys(d.mcpClients||{}).length}));
+              for (const e of (u.recent||[]).slice(0,15)) console.log("ev", e.at, e.kind, e.text, e.n);
+            ' || head -c 300 /tmp/s.json
+          done
