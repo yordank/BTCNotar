@@ -950,6 +950,14 @@
       "blockHeight": 978120,
       "blockTime": 1795990488,
       "confirmed": true
+    },
+    "25461c49fba72b6b571692861ae931aba4724e93": {
+      "hash": "e8fd68bc276bf8bafa83af45af71c76092f63842a2acabecfb495208e6650f3b",
+      "subject": "Nostr: DVM kind 5906 (Bitcoin timestamps), NIP-89 handler, notes for new batches, NIP-05 (#31)",
+      "date": "2026-11-30T09:40:32+02:00",
+      "submittedAt": "2026-11-30T07:40:44.968Z",
+      "status": "pending",
+      "nextSettleAt": "2026-11-30T08:40:44.892Z"
     }
   },
   "files": {}
