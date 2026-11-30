@@ -968,16 +968,24 @@
       "subject": "Fix crash with Nostr on: use the ws package, do not block startup on relays (#32)",
       "date": "2026-11-30T11:00:38+02:00",
       "submittedAt": "2026-11-30T09:18:48.849Z",
-      "status": "pending",
-      "nextSettleAt": "2026-11-30T10:18:48.765Z"
+      "status": "anchored",
+      "nextSettleAt": "2026-11-30T10:18:48.765Z",
+      "txid": "2140edd2ef455fb53df4de33f836dddd678fe213c430662ae9a3eceb95663b31",
+      "blockHeight": 978180,
+      "blockTime": 1796034802,
+      "confirmed": true
     },
     "6df5ff134c36a3e213f31a8cbd2ba427364a9c4d": {
       "hash": "46faac6bdc0774b5953135c8c628ac607f9a83a06f5e596ee6a9b3f2b4f0d413",
       "subject": "Nostr: own relay client (ws) instead of SimplePool — never crashes on bad relays (#33)",
       "date": "2026-11-30T11:18:38+02:00",
       "submittedAt": "2026-11-30T09:18:48.850Z",
-      "status": "pending",
-      "nextSettleAt": "2026-11-30T10:18:48.765Z"
+      "status": "anchored",
+      "nextSettleAt": "2026-11-30T10:18:48.765Z",
+      "txid": "2140edd2ef455fb53df4de33f836dddd678fe213c430662ae9a3eceb95663b31",
+      "blockHeight": 978180,
+      "blockTime": 1796034802,
+      "confirmed": true
     }
   },
   "files": {}

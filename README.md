@@ -2,7 +2,7 @@
 
 The commits and files of this repository are anchored on the Bitcoin blockchain with [btcnotar](https://btcnotar.com).
 
-**82** commits · **0** files · **80** in a Bitcoin block · **6** Bitcoin transactions · updated 2026-11-30 09:18 UTC
+**82** commits · **0** files · **82** in a Bitcoin block · **7** Bitcoin transactions · updated 2026-11-30 15:22 UTC
 
 ## How to check a commit yourself
 
@@ -16,8 +16,8 @@ The commit object contains the tree, the parents, the author and the message, so
 
 | commit | date | message | status | Bitcoin tx | proof |
 |---|---|---|---|---|---|
-| [`6df5ff1`](https://github.com/yordank/BTCNotar/commit/6df5ff134c36a3e213f31a8cbd2ba427364a9c4d) | 2026-11-30 | Nostr: own relay client (ws) instead of SimplePool — never crashes on  | 🕐 in queue |  |  |
-| [`6ac2659`](https://github.com/yordank/BTCNotar/commit/6ac26590c79f514b50992fa87e5ba3645222e3f2) | 2026-11-30 | Fix crash with Nostr on: use the ws package, do not block startup on r | 🕐 in queue |  |  |
+| [`6df5ff1`](https://github.com/yordank/BTCNotar/commit/6df5ff134c36a3e213f31a8cbd2ba427364a9c4d) | 2026-11-30 | Nostr: own relay client (ws) instead of SimplePool — never crashes on  | ✅ block 978180 | [2140edd2ef…](https://mempool.space/tx/2140edd2ef455fb53df4de33f836dddd678fe213c430662ae9a3eceb95663b31) | [json](./6df5ff134c36a3e213f31a8cbd2ba427364a9c4d.btcnotar.json) |
+| [`6ac2659`](https://github.com/yordank/BTCNotar/commit/6ac26590c79f514b50992fa87e5ba3645222e3f2) | 2026-11-30 | Fix crash with Nostr on: use the ws package, do not block startup on r | ✅ block 978180 | [2140edd2ef…](https://mempool.space/tx/2140edd2ef455fb53df4de33f836dddd678fe213c430662ae9a3eceb95663b31) | [json](./6ac26590c79f514b50992fa87e5ba3645222e3f2.btcnotar.json) |
 | [`25461c4`](https://github.com/yordank/BTCNotar/commit/25461c49fba72b6b571692861ae931aba4724e93) | 2026-11-30 | Nostr: DVM kind 5906 (Bitcoin timestamps), NIP-89 handler, notes for n | ✅ block 978171 | [46255ab493…](https://mempool.space/tx/46255ab4936c481c17ec34b98f87e5b913f1b90608bb302c7cadffdee916a187) | [json](./25461c49fba72b6b571692861ae931aba4724e93.btcnotar.json) |
 | [`96c2a90`](https://github.com/yordank/BTCNotar/commit/96c2a90f2f37e655a394e0c70cadb142d2fb58f3) | 2026-11-29 | x402: paid route for AI agents (USDC on Base), listed in the x402 Baza | ✅ block 978120 | [765c0cbd97…](https://mempool.space/tx/765c0cbd978b91271bfcc379a1cc4ab1a1d3dc2f3744ab1ae2b3923bd0b3379b) | [json](./96c2a90f2f37e655a394e0c70cadb142d2fb58f3.btcnotar.json) |
 | [`88db262`](https://github.com/yordank/BTCNotar/commit/88db2624605202f5731f433fd5aa6d43eb970fa4) | 2026-11-29 | Stats: show Bitcoin confirmations, do not count catalog bots as real u | ✅ block 978120 | [765c0cbd97…](https://mempool.space/tx/765c0cbd978b91271bfcc379a1cc4ab1a1d3dc2f3744ab1ae2b3923bd0b3379b) | [json](./88db2624605202f5731f433fd5aa6d43eb970fa4.btcnotar.json) |
