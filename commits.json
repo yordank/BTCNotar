@@ -994,6 +994,14 @@
       "submittedAt": "2026-12-02T16:08:16.131Z",
       "status": "pending",
       "nextSettleAt": "2026-12-02T17:08:16.067Z"
+    },
+    "1db18c52df0809e8525160534a83484076a9ac15": {
+      "hash": "61b6cc9930e79bb28274dab6892c34cfc7484ff6134a6e558bb315470e415947",
+      "subject": "btcnotar 0.6.0 (OpenTimestamps support)",
+      "date": "2026-12-02T16:44:04Z",
+      "submittedAt": "2026-12-02T16:44:16.739Z",
+      "status": "pending",
+      "nextSettleAt": "2026-12-02T17:08:16.067Z"
     }
   },
   "files": {}
