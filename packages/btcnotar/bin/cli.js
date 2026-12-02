@@ -1,5 +1,7 @@
 #!/usr/bin/env node
-import { BTCNotar, BTCNotarClient, MempoolProvider, sha256Hex, sha256File, verifyProofFile } from "../index.js";
+import fs from "node:fs";
+import { BTCNotar, BTCNotarClient, MempoolProvider, sha256Hex, sha256File, verifyProofFile, readProofFile } from "../index.js";
+import { proofToOts, verifyOts, stampOts, upgradeOts, otsInfo } from "../src/ots.js";
 import { FileStore } from "../src/store.js";
 
 // Load ./.env if it exists (Node 20.12+). No dotenv dependency needed.
@@ -25,6 +27,17 @@ Free public server (no key, no bitcoin needed):
 
 Verify a saved proof file (no server needed, only the blockchain):
   btcnotar verify-file <proof.json> [--doc <document>]
+
+OpenTimestamps (.ots) — works with the official "ots" tools:
+  btcnotar ots <proof.json> [out.ots]
+                               Turn a saved BTCNotar proof into a .ots file (default: <proof>.ots)
+  btcnotar verify-ots <file.ots> [--doc <document>]
+                               Verify any .ots file (BTCNotar or OpenTimestamps) on the blockchain
+  btcnotar ots-info <file.ots>  Show what is inside a .ots file (no network)
+  btcnotar ots-stamp <hash|text> [out.ots]
+                               Also anchor the hash with the public OpenTimestamps calendars (free)
+  btcnotar ots-upgrade <file.ots>
+                               Get the finished Bitcoin proof for a pending .ots (after a few hours)
 
 Own notary (needs BTCNOTAR_WIF and a funded address):
   btcnotar add <hash>        Queue a document hash for the next settlement
@@ -97,6 +110,61 @@ async function main() {
         const out = await verifyProofFile(proofPath, { file: doc, provider });
         console.log(JSON.stringify(out, null, 2));
         process.exit(out.valid ? 0 : 1);
+        return;
+    }
+
+    if (cmd === "ots") {
+        const proofPath = args[1];
+        if (!proofPath) throw new Error("usage: btcnotar ots <proof.json> [out.ots]");
+        const pf = readProofFile(proofPath);
+        const provider = process.env.BTCNOTAR_MEMPOOL_API ? buildProvider() : new MempoolProvider({ network: pf.network || "mainnet" });
+        const ots = await proofToOts(pf, { provider });
+        const target = args[2] || `${proofPath.replace(/\.btcnotar\.json$|\.json$/, "")}.ots`;
+        fs.writeFileSync(target, ots);
+        console.log(`Saved ${target}  (check it also with: ots verify ${target})`);
+        return;
+    }
+
+    if (cmd === "verify-ots") {
+        const doc = takeOpt(args, "--doc");
+        const otsPath = args[1];
+        if (!otsPath) throw new Error("usage: btcnotar verify-ots <file.ots> [--doc <document>]");
+        const hash = doc ? await sha256File(doc) : undefined;
+        const out = await verifyOts(fs.readFileSync(otsPath), { hash, provider: buildProvider() });
+        console.log(JSON.stringify(out, null, 2));
+        process.exit(out.valid ? 0 : 1);
+        return;
+    }
+
+    if (cmd === "ots-info") {
+        if (!args[1]) throw new Error("usage: btcnotar ots-info <file.ots>");
+        console.log(JSON.stringify(otsInfo(fs.readFileSync(args[1])), null, 2));
+        return;
+    }
+
+    if (cmd === "ots-stamp") {
+        const filePath = takeOpt(args, "--file");
+        const rest = args.slice(1);
+        const out = rest.length && rest[rest.length - 1].endsWith(".ots") ? rest.pop() : undefined;
+        const hash = filePath ? await sha256File(filePath) : toHash(rest.join(" "));
+        console.log(`SHA-256: ${hash}`);
+        const r = await stampOts(hash);
+        const target = out || (filePath ? `${filePath}.ots` : `${hash}.ots`);
+        fs.writeFileSync(target, r.ots);
+        console.log(`Saved ${target} (pending at ${r.calendars.length} calendars). Run "btcnotar ots-upgrade ${target}" in a few hours.`);
+        return;
+    }
+
+    if (cmd === "ots-upgrade") {
+        const otsPath = args[1];
+        if (!otsPath) throw new Error("usage: btcnotar ots-upgrade <file.ots>");
+        const r = await upgradeOts(fs.readFileSync(otsPath));
+        if (r.changed) {
+            fs.copyFileSync(otsPath, `${otsPath}.bak`);
+            fs.writeFileSync(otsPath, r.ots);
+        }
+        console.log(r.complete ? `Done: ${otsPath} has a Bitcoin proof.` : `Still pending at: ${r.pending.join(", ") || "-"}`);
+        process.exitCode = r.complete ? 0 : 1;
         return;
     }
 

@@ -14,6 +14,17 @@ export {
 } from "./src/prooffile.js";
 export { MerkleTree } from "./src/merkle.js";
 export {
+    proofToOts,
+    verifyOts,
+    stampOts,
+    upgradeOts,
+    parseOts,
+    serializeOts,
+    otsInfo,
+    DEFAULT_OTS_CALENDARS,
+    OTS_CALENDAR_WHITELIST,
+} from "./src/ots.js";
+export {
     MempoolProvider,
     httpRequest,
     MAGIC,

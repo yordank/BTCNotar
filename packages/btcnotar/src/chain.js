@@ -142,6 +142,33 @@ export class MempoolProvider {
         return { height: block.height, hash, time: block.timestamp };
     }
 
+    /** Raw transaction as hex (used to build .ots files). */
+    async fetchRawTransaction(txid) {
+        return String(await this._get(`/tx/${txid}/hex`)).trim();
+    }
+
+    /** Position of a tx in its block: { block_height, merkle: [hex...], pos }. Null if not in a block yet. */
+    async fetchMerkleProof(txid) {
+        try {
+            return await this._get(`/tx/${txid}/merkle-proof`);
+        } catch (e) {
+            if ([400, 404].includes(e?.response?.status)) return null;
+            throw e;
+        }
+    }
+
+    /** Block header at a height: { height, hash, time, merkleRoot } (merkleRoot in display/hex order). Null if unknown. */
+    async fetchBlockAtHeight(height) {
+        try {
+            const hash = String(await this._get(`/block-height/${Number(height)}`)).trim();
+            const block = await this._get(`/block/${hash}`);
+            return { height: block.height, hash: block.id || hash, time: block.timestamp, merkleRoot: block.merkle_root };
+        } catch (e) {
+            if (e?.response?.status === 404) return null;
+            throw e;
+        }
+    }
+
     /**
      * Normalized transaction lookup: { txid, confirmed, blockHeight,
      * blockHash, blockTime, vout: [{ scriptpubkey, value }] }.

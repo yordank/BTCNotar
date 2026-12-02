@@ -35,6 +35,8 @@ async function freePort() {
 // Fake mempool.space: one UTXO, fixed fee, accepts any tx and "confirms" it.
 function fakeMempool() {
     const txs = new Map();
+    const raws = new Map();
+    let lastTxid = null;
     return http.createServer(async (req, res) => {
         const json = (code, body) => {
             res.writeHead(code, { "content-type": "application/json" });
@@ -48,10 +50,25 @@ function fakeMempool() {
         if (req.url === "/api/v1/fees/recommended") return json(200, { halfHourFee: 5 });
         if (req.method === "POST" && req.url === "/api/tx") {
             const tx = bitcoin.Transaction.fromHex(raw.trim());
+            raws.set(tx.getId(), raw.trim());
+            lastTxid = tx.getId();
             txs.set(tx.getId(), tx.outs.map((o) => ({ scriptpubkey: Buffer.from(o.script).toString("hex"), value: Number(o.value) })));
             res.writeHead(200, { "content-type": "text/plain" });
             return res.end(tx.getId());
         }
+        // For .ots: every tx is alone in block 920001 (block Merkle root = txid).
+        const hx = req.url.match(/^\/api\/tx\/([0-9a-f]{64})\/hex$/);
+        if (hx && raws.has(hx[1])) {
+            res.writeHead(200, { "content-type": "text/plain" });
+            return res.end(raws.get(hx[1]));
+        }
+        const mp = req.url.match(/^\/api\/tx\/([0-9a-f]{64})\/merkle-proof$/);
+        if (mp && raws.has(mp[1])) return json(200, { block_height: 920001, merkle: [], pos: 0 });
+        if (req.url === "/api/block-height/920001") {
+            res.writeHead(200, { "content-type": "text/plain" });
+            return res.end("b".repeat(64));
+        }
+        if (req.url === `/api/block/${"b".repeat(64)}`) return json(200, { id: "b".repeat(64), height: 920001, timestamp: 1762430000, merkle_root: lastTxid });
         const m = req.url.match(/^\/api\/tx\/([0-9a-f]{64})$/);
         if (m) {
             const vout = txs.get(m[1]);
@@ -192,4 +209,30 @@ test("REST: bad hash 400, unknown proof 404; GET /mcp is 405", async () => {
     assert.equal(bad.status, 400);
     assert.equal((await fetch(`${base}/api/notary/prooffile/${sha256Hex("nobody")}`)).status, 404);
     assert.equal((await fetch(`${base}/mcp`)).status, 405);
+});
+
+test("OpenTimestamps: download .ots for an anchored hash and verify it (raw + JSON body)", async () => {
+    const h = sha256Hex("remote agent text"); // anchored in the test above
+    const r = await fetch(`${base}/api/notary/ots/${h}`);
+    assert.equal(r.status, 200, await r.clone().text());
+    assert.match(r.headers.get("content-disposition"), new RegExp(`${h}\\.ots`));
+    const ots = Buffer.from(await r.arrayBuffer());
+    assert.equal(ots.subarray(1, 15).toString(), "OpenTimestamps");
+
+    const v = await (await fetch(`${base}/api/ots/verify?hash=${h}`, { method: "POST", headers: { "content-type": "application/octet-stream" }, body: ots })).json();
+    assert.equal(v.valid, true, JSON.stringify(v));
+    assert.equal(v.blockHeight, 920001);
+    assert.deepEqual(v.info.bitcoin, [920001]);
+
+    const j = await (await fetch(`${base}/api/ots/verify`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ ots: ots.toString("base64"), hash: sha256Hex("not it") }),
+    })).json();
+    assert.equal(j.reason, "document-hash-mismatch");
+
+    const bad = await fetch(`${base}/api/ots/verify`, { method: "POST", headers: { "content-type": "application/octet-stream" }, body: Buffer.from("nope") });
+    assert.equal(bad.status, 400);
+    assert.equal((await fetch(`${base}/api/notary/ots/${sha256Hex("nobody")}`)).status, 404);
+    assert.equal((await fetch(`${base}/api/notary/ots/zz`)).status, 400);
 });

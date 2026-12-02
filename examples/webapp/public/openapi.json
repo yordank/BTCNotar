@@ -84,6 +84,43 @@
         }
       }
     },
+    "/api/notary/ots/{hash}": {
+      "get": {
+        "operationId": "getOtsFile",
+        "summary": "Download the proof as an OpenTimestamps file (.ots)",
+        "description": "The same BTCNotar proof in the standard OpenTimestamps format. Verify it with the official tools: ots verify <hash>.ots. Only when the transaction is in a block (else 202).",
+        "parameters": [{ "$ref": "#/components/parameters/HashPath" }],
+        "responses": {
+          "200": { "description": ".ots file", "content": { "application/vnd.opentimestamps.v1": { "schema": { "type": "string", "format": "binary" } } } },
+          "202": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/ots/verify": {
+      "post": {
+        "operationId": "verifyOts",
+        "summary": "Verify any OpenTimestamps (.ots) file against the Bitcoin blockchain",
+        "description": "Send the .ots file as the raw body (optional ?hash=<64 hex> of the document), or JSON { ots: <base64>, hash }. A pending file is upgraded from the OpenTimestamps calendars when possible; the finished file is in upgradedOts (base64).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": { "schema": { "type": "string", "format": "binary" } },
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["ots"],
+                "properties": { "ots": { "type": "string", "description": "base64 of the .ots file" }, "hash": { "type": "string", "pattern": "^[0-9a-fA-F]{64}$" } }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "valid, blockHeight, date, pending, info, upgradedOts", "content": { "application/json": { "schema": { "type": "object" } } } },
+          "400": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
     "/api/stats": {
       "get": {
         "operationId": "getStats",

@@ -490,7 +490,10 @@
         <div class="i" style="color:var(--btc);font-size:12px;font-weight:700;letter-spacing:.1em">KEEP IT · CHECK IT</div>
         <h3>Verify a proof file</h3>
         <p>After your hash is on Bitcoin, download the <b style="color:var(--text);font-weight:500">.btcnotar.json</b> proof and keep it with your document. You can check it later in your browser against the blockchain — even if this site is gone.</p>
-        <div><a class="btn" href="/index.html#lib" style="padding:9px 16px">Verify a proof file →</a></div>
+        <p><b style="color:var(--text);font-weight:500">OpenTimestamps compatible.</b> Download the same proof as a standard <b style="color:var(--text);font-weight:500">.ots</b> file and check it with the official <a href="https://opentimestamps.org" target="_blank" rel="noreferrer" style="color:var(--btc)">OpenTimestamps</a> tools. The verify page also checks any .ots file. No lock-in.</p>
+        <div class="cmd" style="margin:10px 0 12px"><span class="p">$ </span>npx btcnotar ots &lt;hash&gt;.btcnotar.json
+<span class="p">$ </span>ots verify &lt;hash&gt;.ots<button class="copy" type="button" title="Copy" data-copy="npx btcnotar ots <hash>.btcnotar.json&#10;ots verify <hash>.ots"></button></div>
+        <div><a class="btn" href="/index.html#lib" style="padding:9px 16px">Verify a proof file (.json or .ots) →</a></div>
       </div>
       <div class="card">
         <div class="i" style="color:var(--btc);font-size:12px;font-weight:700;letter-spacing:.1em">SUPPORT THE PROJECT ⚡</div>
@@ -773,6 +776,12 @@
         ["Add connector", C("Settings → Connectors → Create") + "\n" + MCP_URL, MCP_URL],
         ["Ask", '"Notarize this text on Bitcoin: …"', "Notarize this text on Bitcoin: "],
         ["Check later", '"Check if it is on Bitcoin"', "Check if it is on Bitcoin"],
+      ] },
+    { name: "OpenTimestamps", note: ".ots",
+      steps: [
+        ["Export", P + "btcnotar save --file contract.pdf\n" + P + "btcnotar ots contract.pdf.btcnotar.json", "btcnotar ots contract.pdf.btcnotar.json"],
+        ["Verify with ots", P + "pip install opentimestamps-client\n" + P + "ots verify contract.pdf.ots", "ots verify contract.pdf.ots"],
+        ["Second anchor", P + "btcnotar ots-stamp --file contract.pdf\n" + C("# + the free OpenTimestamps calendars"), "btcnotar ots-stamp --file contract.pdf"],
       ] },
     { name: "GitHub Action", note: "every commit",
       steps: [
