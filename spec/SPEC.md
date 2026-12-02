@@ -160,6 +160,34 @@ The reference uses the [mempool.space REST API](https://mempool.space/docs/api/r
 
 Any other source (own Bitcoin node, Electrum) is fine if it gives the same data.
 
+## 9. OpenTimestamps (.ots)
+
+A proof (section 6) can be written as a standard OpenTimestamps detached file
+([format](https://github.com/opentimestamps/python-opentimestamps)). This is optional and does not change sections 1–8.
+The file hash is the document hash (`sha256`). The operations, from the document hash to the block:
+
+```
+prepend 00, sha256                                   -> leaf (section 2)
+for each proof step:
+  position "left":  prepend (01 || step.hash), sha256
+  position "right": prepend 01, append step.hash, sha256
+                                                     -> merkleRoot
+prepend tx[0 .. i], append tx[i+32 ..], sha256, sha256
+                                                     -> txid (internal byte order)
+for each hash of the block Merkle branch (internal byte order):
+  tx is right child: prepend hash, sha256, sha256
+  tx is left child:  append hash,  sha256, sha256
+                                                     -> block Merkle root
+attestation: Bitcoin block header, height = block height
+```
+
+`tx` = the transaction **without witness data** (the bytes of the txid), `i` = the offset of the 32-byte root
+right after `BTN1` in the OP_RETURN. The branch and the position come from the chain API
+(mempool.space `GET /tx/<txid>/merkle-proof`, hashes in display order = reversed).
+
+Verify a `.ots` file: run the operations; at each Bitcoin attestation, the result must equal the Merkle root
+in the header of the block at that height (header bytes order). Use the lowest valid height.
+
 ---
 
 ## Test vectors

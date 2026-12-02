@@ -2,7 +2,7 @@ import express from "express";
 import cors from "cors";
 import crypto from "node:crypto";
 import "dotenv/config";
-import { BTCNotar, FileStore, MempoolProvider, toProofFile } from "btcnotar";
+import { BTCNotar, FileStore, MempoolProvider, toProofFile, proofToOts, verifyOts, upgradeOts, otsInfo } from "btcnotar";
 import { createRemoteServer } from "btcnotar-mcp";
 import { createStats } from "./stats.js";
 import { mountDiscovery } from "./discovery.js";
@@ -520,6 +520,81 @@ app.get("/api/notary/prooffile/:hash", async (req, res) => {
         res.json(file);
     } catch (e) {
         res.status(e instanceof QueueError ? e.status : 500).json({ error: e?.message || String(e) });
+    }
+});
+
+// =========================
+// OpenTimestamps (.ots). Added on top: the BTCNotar proof and queue do not change.
+// =========================
+
+// GET /api/notary/ots/:hash
+// The same BTCNotar proof as a standard OpenTimestamps file (<hash>.ots).
+// Check it with the official tools: `ots verify <hash>.ots`. Needs the tx to be in a block.
+app.get("/api/notary/ots/:hash", async (req, res) => {
+    const n = requireNotary(res);
+    if (!n) return;
+    try {
+        const hash = String(req.params.hash || "").trim().toLowerCase();
+        if (!isValidHashHex(hash)) return res.status(400).json({ error: "hash must be 64 hex chars" });
+        const status = await n.getStatus(hash);
+        if (!status) return res.status(404).json({ error: "no proof found for that hash" });
+        if (status.status === "pending") return res.status(202).json({ error: `not anchored yet (pending until ${status.nextSettleAt ?? "next settlement"})` });
+        let ots;
+        try {
+            ots = await proofToOts(status, { provider: n.provider });
+        } catch (e) {
+            if (/not in a block/.test(e.message)) return res.status(202).json({ error: "transaction is not in a block yet, try again later" });
+            throw e;
+        }
+        res.setHeader("Content-Type", "application/vnd.opentimestamps.v1");
+        res.setHeader("Content-Disposition", `attachment; filename="${hash}.ots"`);
+        res.send(ots);
+    } catch (e) {
+        res.status(500).json({ error: e?.message || String(e) });
+    }
+});
+
+// POST /api/ots/verify
+// Body: the .ots file (raw bytes), or JSON { ots: "<base64>", hash?: "<64 hex>" }. Query ?hash=<64 hex> also works.
+// Verifies ANY .ots (BTCNotar or OpenTimestamps) against the blockchain. If the file is still
+// pending, the finished proof is asked from the OpenTimestamps calendars (known calendars only)
+// and returned as `upgradedOts` (base64), so the user can save the complete file.
+const otsChain = () => notary?.provider || new MempoolProvider({ apiBase: process.env.NOTARY_MEMPOOL_API || undefined });
+app.post("/api/ots/verify", express.raw({ type: () => true, limit: "64kb" }), async (req, res) => {
+    try {
+        let buf = Buffer.isBuffer(req.body) ? req.body : null;
+        let hash = req.query.hash;
+        if (!buf && req.body && typeof req.body === "object" && req.body.ots) {
+            // JSON body (already parsed by express.json)
+            buf = Buffer.from(String(req.body.ots), "base64");
+            hash = req.body.hash ?? hash;
+        } else if (buf && buf[0] === 0x7b) {
+            // JSON body
+            const j = JSON.parse(buf.toString("utf8"));
+            buf = j.ots ? Buffer.from(String(j.ots), "base64") : null;
+            hash = j.hash ?? hash;
+        }
+        if (!buf || buf.length === 0) return res.status(400).json({ error: "send the .ots file (raw body) or { ots: base64 }" });
+        if (hash != null && !isValidHashHex(hash)) return res.status(400).json({ error: "hash must be 64 hex chars" });
+
+        let info;
+        try {
+            info = otsInfo(buf);
+        } catch (e) {
+            return res.status(400).json({ valid: false, reason: "bad-ots-file", error: e.message });
+        }
+        let result = await verifyOts(buf, { hash: hash ? String(hash).toLowerCase() : undefined, provider: otsChain() });
+        let upgradedOts;
+        if (!result.valid && info.pending.length) {
+            const up = await upgradeOts(buf, { timeoutMs: 10_000 });
+            if (up.changed) {
+                upgradedOts = up.ots.toString("base64");
+                result = await verifyOts(up.ots, { hash: hash ? String(hash).toLowerCase() : undefined, provider: otsChain() });
+            }
+        }
+        res.json({ ...result, info, ...(upgradedOts ? { upgradedOts } : {}) });
+    } catch (e) {
+        res.status(500).json({ error: e?.message || String(e) });
     }
 });
 

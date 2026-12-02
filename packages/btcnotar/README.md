@@ -150,6 +150,39 @@ npx btcnotar now                                 # current time + latest Bitcoin
 
 Keep the proof file next to the document. If one of them is lost or changed, the proof is gone.
 
+### 7. OpenTimestamps (.ots) — check it with the official tools
+
+The same proof can be saved as a standard [OpenTimestamps](https://opentimestamps.org) `.ots` file.
+Then anyone can check it with the official `ots` client — no BTCNotar code needed.
+
+```bash
+npx btcnotar ots contract.pdf.btcnotar.json        # -> contract.pdf.ots
+ots verify contract.pdf.ots                         # official client: pip install opentimestamps-client
+npx btcnotar verify-ots contract.pdf.ots --doc contract.pdf   # or verify any .ots with btcnotar
+npx btcnotar ots-info contract.pdf.ots              # what is inside (no network)
+```
+
+```js
+import fs from "node:fs";
+import { readProofFile, proofToOts, verifyOts, MempoolProvider } from "btcnotar";
+
+const provider = new MempoolProvider();
+const ots = await proofToOts(readProofFile("contract.pdf.btcnotar.json"), { provider });
+fs.writeFileSync("contract.pdf.ots", ots);
+
+const r = await verifyOts(fs.readFileSync("contract.pdf.ots"), { provider });
+console.log(r.valid, r.blockHeight, r.date);
+```
+
+Optional: a **second, independent anchor** with the free OpenTimestamps calendars:
+
+```bash
+npx btcnotar ots-stamp --file contract.pdf     # -> contract.pdf.ots (pending)
+npx btcnotar ots-upgrade contract.pdf.ots      # a few hours later: adds the Bitcoin proof
+```
+
+The transaction must be in a block before `proofToOts` works. Your `.btcnotar.json` proof does not change.
+
 ---
 
 ## How long does it take?
@@ -306,6 +339,17 @@ How `settle()` keeps you safe:
 - The transaction uses Replace-By-Fee, so you can raise the fee if it is stuck.
 
 Methods: `address`, `addHash(hash)`, `exportProof(hash)`, `saveProof(hash, filePath)`, `pendingCount()`, `settle()`, `anchorNow(hash)`, `start()`, `stop()`, `settleIfDue()`, `getStatus(hash)`, `getProof(hash)`, `verify(hash)`, `refreshStatus(batchId)`.
+
+### OpenTimestamps (.ots)
+
+- `proofToOts(proof, { provider })` → `Buffer` — BTCNotar proof (file or record) → standard `.ots`. The tx must be in a block.
+- `verifyOts(otsBuffer, { hash?, provider })` — verify any `.ots` file against the blockchain. Returns `{ valid, blockHeight, blockHash, date, pending }` or `{ valid: false, reason }` (`pending`, `document-hash-mismatch`, `on-chain-data-mismatch`, `bad-ots-file`, …).
+- `stampOts(hash, { calendars? })` → `{ ots, calendars, errors }` — send the hash to the OpenTimestamps calendars (pending `.ots`).
+- `upgradeOts(otsBuffer)` → `{ ots, changed, complete, pending }` — get the finished Bitcoin proof. Only known calendars are called (`OTS_CALENDAR_WHITELIST`).
+- `otsInfo(otsBuffer)`, `parseOts`, `serializeOts`, `DEFAULT_OTS_CALENDARS`.
+
+The provider needs `fetchRawTransaction`, `fetchMerkleProof` and `fetchBlockAtHeight` (`MempoolProvider` has them).
+The mapping is in [spec/SPEC.md](https://github.com/yordank/BTCNotar/blob/main/spec/SPEC.md#9-opentimestamps-ots).
 
 ### Other exports
 

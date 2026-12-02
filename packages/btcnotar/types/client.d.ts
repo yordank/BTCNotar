@@ -31,6 +31,25 @@ export interface ChainProvider {
     fetchFeeRateSatVb?(): Promise<number>;
     broadcastTx?(rawHex: string): Promise<string>;
     fetchTip?(): Promise<ChainTip>;
+    /** Needed only for OpenTimestamps (.ots) export / verify. */
+    fetchRawTransaction?(txid: string): Promise<string>;
+    fetchMerkleProof?(txid: string): Promise<TxMerkleProof | null>;
+    fetchBlockAtHeight?(height: number): Promise<BlockHeader | null>;
+}
+
+/** Position of a transaction in its block (mempool.space /tx/:txid/merkle-proof). */
+export interface TxMerkleProof {
+    block_height: number;
+    merkle: string[];
+    pos: number;
+}
+
+/** Block header data. merkleRoot in display (hex) order, time = unix seconds. */
+export interface BlockHeader {
+    height: number;
+    hash: string;
+    time: number;
+    merkleRoot: string;
 }
 
 /** Latest block, from a provider's fetchTip(). time = unix seconds. */
@@ -59,6 +78,9 @@ export declare class MempoolProvider implements ChainProvider {
     broadcastTx(rawHex: string): Promise<string>;
     fetchTransaction(txid: string): Promise<ChainTx | null>;
     fetchTip(): Promise<ChainTip>;
+    fetchRawTransaction(txid: string): Promise<string>;
+    fetchMerkleProof(txid: string): Promise<TxMerkleProof | null>;
+    fetchBlockAtHeight(height: number): Promise<BlockHeader | null>;
 }
 
 /** Proof record from a server or notary. */
@@ -202,3 +224,48 @@ export declare function httpRequest(
     url: string,
     options?: { method?: string; body?: string; headers?: Record<string, string>; timeoutMs?: number }
 ): Promise<any>;
+
+// ---------------- OpenTimestamps (.ots)
+
+export interface OtsVerifyResult {
+    valid: boolean;
+    reason?: "bad-ots-file" | "unsupported-hash" | "document-hash-mismatch" | "on-chain-data-mismatch" | "pending" | "no-bitcoin-attestation";
+    confirmed?: boolean;
+    hash?: string;
+    blockHeight?: number;
+    blockHash?: string;
+    blockTime?: number;
+    date?: string | null;
+    /** Calendars that still have a pending (not finished) proof. */
+    pending?: string[];
+    failedHeights?: number[];
+    documentHash?: string;
+    error?: string;
+}
+
+export interface OtsInfo {
+    hash: string;
+    bitcoin: number[];
+    pending: string[];
+    other: string[];
+}
+
+export declare const DEFAULT_OTS_CALENDARS: string[];
+export declare const OTS_CALENDAR_WHITELIST: string[];
+/** BTCNotar proof -> standard .ots file (tx must be in a block). */
+export declare function proofToOts(record: ProofRecord | ProofFile, options: { provider: ChainProvider }): Promise<Buffer>;
+/** Verify any .ots file against the blockchain. */
+export declare function verifyOts(ots: Buffer | Uint8Array, options: { hash?: string; provider: ChainProvider }): Promise<OtsVerifyResult>;
+/** Send a hash to the OpenTimestamps calendars. Returns a pending .ots. */
+export declare function stampOts(
+    hash: string,
+    options?: { calendars?: string[]; timeoutMs?: number; minCalendars?: number }
+): Promise<{ ots: Buffer; calendars: string[]; errors: { calendar: string; error: string }[] }>;
+/** Get the finished Bitcoin proof for a pending .ots from the calendars. */
+export declare function upgradeOts(
+    ots: Buffer | Uint8Array,
+    options?: { timeoutMs?: number; whitelist?: string[] }
+): Promise<{ ots: Buffer; changed: boolean; complete: boolean; pending: string[] }>;
+export declare function parseOts(ots: Buffer | Uint8Array): { hashOp: string; hash: string; timestamp: unknown };
+export declare function serializeOts(ots: { hash: string; timestamp: unknown }): Buffer;
+export declare function otsInfo(ots: Buffer | Uint8Array): OtsInfo;

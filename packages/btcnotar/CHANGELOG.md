@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- New: OpenTimestamps (.ots) support. The BTCNotar proof format and the notary do not change.
+  - `proofToOts(proof, { provider })` — a BTCNotar proof as a standard `.ots` file (check it with `ots verify`)
+  - `verifyOts(ots, { hash, provider })` — verify any `.ots` file against the blockchain
+  - `stampOts(hash)` / `upgradeOts(ots)` — optional second anchor with the OpenTimestamps calendars
+  - `otsInfo`, `parseOts`, `serializeOts`
+- New: `MempoolProvider.fetchRawTransaction()`, `fetchMerkleProof()`, `fetchBlockAtHeight()`
+- CLI: `ots`, `verify-ots`, `ots-info`, `ots-stamp`, `ots-upgrade`
+
 ## 0.5.0
 
 - Default server is now `https://www.btcnotar.com` (the old Railway address still works)

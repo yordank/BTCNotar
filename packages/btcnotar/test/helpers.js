@@ -57,3 +57,66 @@ export class FakeProvider {
     }
 }
 
+
+const sha256 = (b) => crypto.createHash("sha256").update(b).digest();
+const sha256d = (b) => sha256(sha256(b));
+const rev = (hex) => Buffer.from(hex, "hex").reverse().toString("hex");
+
+/**
+ * FakeProvider + real raw transactions + a real Bitcoin block Merkle tree
+ * (double SHA-256, odd last item doubled), with mempool.space-style answers.
+ */
+export class FakeBlockchain extends FakeProvider {
+    constructor() {
+        super();
+        this.raw = new Map();
+        this.blocks = new Map(); // height -> { hash, time, merkleRoot, txids }
+    }
+    async broadcastTx(rawHex) {
+        const txid = await super.broadcastTx(rawHex);
+        this.raw.set(txid, rawHex);
+        return txid;
+    }
+    /** Put `txid` in a block at `height` together with `others` random transactions. */
+    mine(txid, height, others = 6, index = 3) {
+        const txids = Array.from({ length: others }, () => crypto.randomBytes(32).toString("hex"));
+        txids.splice(Math.min(index, txids.length), 0, txid);
+        let level = txids.map((t) => Buffer.from(rev(t), "hex"));
+        while (level.length > 1) {
+            if (level.length % 2) level.push(level[level.length - 1]);
+            const next = [];
+            for (let i = 0; i < level.length; i += 2) next.push(sha256d(Buffer.concat([level[i], level[i + 1]])));
+            level = next;
+        }
+        this.blocks.set(height, { hash: crypto.randomBytes(32).toString("hex"), time: 1764000000, merkleRoot: rev(level[0].toString("hex")), txids });
+        this.inBlock = { txid, height };
+    }
+    async fetchRawTransaction(txid) {
+        return this.raw.get(txid);
+    }
+    async fetchMerkleProof(txid) {
+        for (const [height, b] of this.blocks) {
+            const pos = b.txids.indexOf(txid);
+            if (pos < 0) continue;
+            // branch, display (reversed) order like electrs
+            const merkle = [];
+            let level = b.txids.map((t) => Buffer.from(rev(t), "hex"));
+            let p = pos;
+            while (level.length > 1) {
+                if (level.length % 2) level.push(level[level.length - 1]);
+                merkle.push(Buffer.from(level[p ^ 1]).reverse().toString("hex"));
+                const next = [];
+                for (let i = 0; i < level.length; i += 2) next.push(sha256d(Buffer.concat([level[i], level[i + 1]])));
+                level = next;
+                p >>= 1;
+            }
+            return { block_height: height, merkle, pos };
+        }
+        return null;
+    }
+    async fetchBlockAtHeight(height) {
+        const b = this.blocks.get(height);
+        return b ? { height, hash: b.hash, time: b.time, merkleRoot: b.merkleRoot } : null;
+    }
+}
+
