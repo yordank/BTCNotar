@@ -986,6 +986,14 @@
       "blockHeight": 978180,
       "blockTime": 1796034802,
       "confirmed": true
+    },
+    "8782696583c6d30d7e63c7b17c97f273f8bcefb6": {
+      "hash": "d6cd08b4f054b8891347e413f75b5598d59e5591a178b4c36e1c896c817f5363",
+      "subject": "OpenTimestamps (.ots) support (#34)",
+      "date": "2026-12-02T16:08:04Z",
+      "submittedAt": "2026-12-02T16:08:16.131Z",
+      "status": "pending",
+      "nextSettleAt": "2026-12-02T17:08:16.067Z"
     }
   },
   "files": {}

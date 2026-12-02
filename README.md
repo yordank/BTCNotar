@@ -2,7 +2,7 @@
 
 The commits and files of this repository are anchored on the Bitcoin blockchain with [btcnotar](https://btcnotar.com).
 
-**82** commits · **0** files · **82** in a Bitcoin block · **7** Bitcoin transactions · updated 2026-12-02 04:26 UTC
+**83** commits · **0** files · **82** in a Bitcoin block · **7** Bitcoin transactions · updated 2026-12-02 16:08 UTC
 
 ## How to check a commit yourself
 
@@ -16,6 +16,7 @@ The commit object contains the tree, the parents, the author and the message, so
 
 | commit | date | message | status | Bitcoin tx | proof |
 |---|---|---|---|---|---|
+| [`8782696`](https://github.com/yordank/BTCNotar/commit/8782696583c6d30d7e63c7b17c97f273f8bcefb6) | 2026-12-02 | OpenTimestamps (.ots) support (#34) | 🕐 in queue |  |  |
 | [`6df5ff1`](https://github.com/yordank/BTCNotar/commit/6df5ff134c36a3e213f31a8cbd2ba427364a9c4d) | 2026-11-30 | Nostr: own relay client (ws) instead of SimplePool — never crashes on  | ✅ block 978180 | [2140edd2ef…](https://mempool.space/tx/2140edd2ef455fb53df4de33f836dddd678fe213c430662ae9a3eceb95663b31) | [json](./6df5ff134c36a3e213f31a8cbd2ba427364a9c4d.btcnotar.json) |
 | [`6ac2659`](https://github.com/yordank/BTCNotar/commit/6ac26590c79f514b50992fa87e5ba3645222e3f2) | 2026-11-30 | Fix crash with Nostr on: use the ws package, do not block startup on r | ✅ block 978180 | [2140edd2ef…](https://mempool.space/tx/2140edd2ef455fb53df4de33f836dddd678fe213c430662ae9a3eceb95663b31) | [json](./6ac26590c79f514b50992fa87e5ba3645222e3f2.btcnotar.json) |
 | [`25461c4`](https://github.com/yordank/BTCNotar/commit/25461c49fba72b6b571692861ae931aba4724e93) | 2026-11-30 | Nostr: DVM kind 5906 (Bitcoin timestamps), NIP-89 handler, notes for n | ✅ block 978171 | [46255ab493…](https://mempool.space/tx/46255ab4936c481c17ec34b98f87e5b913f1b90608bb302c7cadffdee916a187) | [json](./25461c49fba72b6b571692861ae931aba4724e93.btcnotar.json) |
