@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.0
 
 - New: OpenTimestamps (.ots) support. The BTCNotar proof format and the notary do not change.
   - `proofToOts(proof, { provider })` — a BTCNotar proof as a standard `.ots` file (check it with `ots verify`)
