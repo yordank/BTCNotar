@@ -992,16 +992,24 @@
       "subject": "OpenTimestamps (.ots) support (#34)",
       "date": "2026-12-02T16:08:04Z",
       "submittedAt": "2026-12-02T16:08:16.131Z",
-      "status": "pending",
-      "nextSettleAt": "2026-12-02T17:08:16.067Z"
+      "status": "anchored",
+      "nextSettleAt": "2026-12-02T17:08:16.067Z",
+      "txid": "89c085bfade4d751bc2feb0effa9b1c88e8a7594554f15f6a56e08f98deafcc7",
+      "blockHeight": 978502,
+      "blockTime": 1796234467,
+      "confirmed": true
     },
     "1db18c52df0809e8525160534a83484076a9ac15": {
       "hash": "61b6cc9930e79bb28274dab6892c34cfc7484ff6134a6e558bb315470e415947",
       "subject": "btcnotar 0.6.0 (OpenTimestamps support)",
       "date": "2026-12-02T16:44:04Z",
       "submittedAt": "2026-12-02T16:44:16.739Z",
-      "status": "pending",
-      "nextSettleAt": "2026-12-02T17:08:16.067Z"
+      "status": "anchored",
+      "nextSettleAt": "2026-12-02T17:08:16.067Z",
+      "txid": "89c085bfade4d751bc2feb0effa9b1c88e8a7594554f15f6a56e08f98deafcc7",
+      "blockHeight": 978502,
+      "blockTime": 1796234467,
+      "confirmed": true
     }
   },
   "files": {}
