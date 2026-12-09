@@ -387,6 +387,24 @@ class QueueError extends Error {
     }
 }
 
+// Nostr (see startNostr at the end): set when it has started. Gives the fast timestamps (Nostr stamps).
+let nostrNode = null;
+
+// Short Nostr info for a status answer: { status: "stamped", date, eventId, relays, url } or
+// { status: "pending", expectedAt }. Undefined if Nostr is off, or if the hash is in Bitcoin without a stamp.
+function nostrStatus(status) {
+    const st = nostrNode?.stamper;
+    if (!st || !status?.hash) return undefined;
+    const s = st.stampFor(status.hash);
+    if (s) return { status: "stamped", date: s.date, eventId: s.event.id, relays: s.relays, url: `${PUBLIC_URL}/api/notary/nostr/${s.hash}` };
+    if (status.status === "pending") return { status: "pending", expectedAt: st.nextStampAt() };
+    return undefined;
+}
+function withNostr(status) {
+    const info = nostrStatus(status);
+    return info ? { ...status, nostr: info } : status;
+}
+
 // Queue one hash with the free-queue limits. Used by the REST API and by MCP.
 // Returns the status ({ status: "pending"|"anchored", ... }). Throws QueueError.
 async function queueHash(n, rawHash, { ip, admin }) {
@@ -395,7 +413,7 @@ async function queueHash(n, rawHash, { ip, admin }) {
 
     // Already anchored or already waiting: just report it (no limits needed).
     const known = await n.getStatus(hash);
-    if (known) return known;
+    if (known) return withNostr(known);
 
     if (!admin) {
         if (rateLimited(ip, HASH_RATE_PER_MIN)) {
@@ -406,7 +424,7 @@ async function queueHash(n, rawHash, { ip, admin }) {
         }
     }
     await n.addHash(hash);
-    return n.getStatus(hash);
+    return withNostr(await n.getStatus(hash));
 }
 
 // Portable proof file for an anchored hash (block info read from the chain).
@@ -419,7 +437,8 @@ async function proofFileFor(n, hash, server) {
     let record = status;
     const check = await n.verify(hash).catch(() => null);
     if (check?.valid) record = { ...status, blockHeight: check.blockHeight, blockHash: check.blockHash, blockTime: check.blockTime };
-    return toProofFile(record, { network: n.networkName || "mainnet", server });
+    const stamp = nostrNode?.stamper?.stampFor(hash);
+    return toProofFile(stamp ? { ...record, nostr: stamp } : record, { network: n.networkName || "mainnet", server });
 }
 
 // Same checks as BTCNotarClient.verify(), but on this server.
@@ -428,8 +447,27 @@ async function verifyHash(n, rawHash) {
     if (!isValidHashHex(hash)) throw new QueueError(400, "hash must be 64 hex chars");
     const status = await n.getStatus(hash);
     if (!status) return { valid: false, reason: "unknown-hash" };
-    if (status.status === "pending") return { valid: false, reason: "pending", nextSettleAt: status.nextSettleAt };
+    if (status.status === "pending") return pendingAnswer(status);
     return n.verify(hash);
+}
+
+// Answer of verify for a hash still in the queue (+ its fast Nostr timestamp, if any).
+function pendingAnswer(status) {
+    const nostr = nostrStatus(status);
+    return { valid: false, reason: "pending", nextSettleAt: status.nextSettleAt, ...(nostr ? { nostr } : {}) };
+}
+
+// The fast Nostr stamp of a hash: { stamp } | { pending: { status, expectedAt } } | { error, code }.
+async function nostrStampFor(n, rawHash) {
+    const hash = String(rawHash || "").trim().toLowerCase();
+    if (!isValidHashHex(hash)) return { code: 400, error: "hash must be 64 hex chars" };
+    if (!nostrNode?.stamper) return { code: 503, error: "fast Nostr timestamps are off on this server" };
+    const stamp = nostrNode.stamper.stampFor(hash);
+    if (stamp) return { stamp };
+    const status = await n.getStatus(hash);
+    if (status?.status === "pending") return { pending: { status: "pending", hash, expectedAt: nostrNode.stamper.nextStampAt() } };
+    if (status) return { code: 404, error: "this hash has no Nostr stamp (it was anchored without one); use the Bitcoin proof" };
+    return { code: 404, error: "unknown hash: submit it first" };
 }
 
 function publicUrl(req) {
@@ -499,7 +537,7 @@ app.get("/api/notary/proof/:hash", async (req, res) => {
     try {
         const status = await n.getStatus(String(req.params.hash || "").toLowerCase());
         if (!status) return res.status(404).json({ error: "no proof found for that hash" });
-        res.status(status.status === "pending" ? 202 : 200).json(status);
+        res.status(status.status === "pending" ? 202 : 200).json(withNostr(status));
     } catch (e) {
         res.status(500).json({ error: e?.message || String(e) });
     }
@@ -520,6 +558,26 @@ app.get("/api/notary/prooffile/:hash", async (req, res) => {
         res.json(file);
     } catch (e) {
         res.status(e instanceof QueueError ? e.status : 500).json({ error: e?.message || String(e) });
+    }
+});
+
+// GET /api/notary/nostr/:hash
+// Fast timestamp: the hash's Nostr stamp (format "btcnotar-nostr"), about 1 minute after it was queued.
+// A signed Merkle root on Nostr (kind 1906), NOT Bitcoin yet. Verify offline with verifyNostrStamp().
+// 200 = stamp, 202 = waiting for the next minute, 404 = unknown / no stamp, 503 = Nostr off.
+app.get("/api/notary/nostr/:hash", async (req, res) => {
+    const n = requireNotary(res);
+    if (!n) return;
+    try {
+        const r = await nostrStampFor(n, req.params.hash);
+        if (r.stamp) {
+            res.setHeader("Content-Disposition", `attachment; filename="${r.stamp.hash}.nostr.btcnotar.json"`);
+            return res.json(r.stamp);
+        }
+        if (r.pending) return res.status(202).json(r.pending);
+        res.status(r.code).json({ error: r.error });
+    } catch (e) {
+        res.status(500).json({ error: e?.message || String(e) });
     }
 });
 
@@ -608,7 +666,7 @@ app.get("/api/notary/verify/:hash", async (req, res) => {
     try {
         const hash = String(req.params.hash || "").toLowerCase();
         const status = await n.getStatus(hash);
-        if (status?.status === "pending") return res.json({ valid: false, reason: "pending", nextSettleAt: status.nextSettleAt });
+        if (status?.status === "pending") return res.json(pendingAnswer(status));
         res.json(await n.verify(hash));
     } catch (e) {
         res.status(500).json({ error: e?.message || String(e) });
@@ -639,6 +697,11 @@ function mcpBackend(n, req) {
         },
         verify: (hash) => verifyHash(n, hash),
         downloadProof: (hash) => proofFileFor(n, String(hash || "").trim().toLowerCase(), publicUrl(req)),
+        async getNostrStamp(hash) {
+            const r = await nostrStampFor(n, hash);
+            return r.stamp || r.pending || null;
+        },
+        nostrPubkey: () => nostrNode?.pubkey || null,
     };
 }
 
@@ -667,9 +730,10 @@ app.delete("/mcp", mcpNotAllowed);
 
 app.get("/", (req, res) => res.redirect("/home.html"));
 
-// Nostr: DVM (NIP-90 kind 5906), NIP-89 handler, notes for new Bitcoin batches, NIP-05. Off unless NOSTR_ENABLED=1.
+// Nostr: DVM (NIP-90 kind 5906), NIP-89 handler, notes for new Bitcoin batches, NIP-05,
+// fast timestamps (kind 1906, every minute). Off unless NOSTR_ENABLED=1.
 // Not awaited: relays can be slow or down, and the site must start anyway.
-void startNostr({
+startNostr({
     app,
     getNotary: () => notary,
     queueHash,
@@ -678,7 +742,7 @@ void startNostr({
     publicUrl: PUBLIC_URL,
     dataDir: DATA_DIR || ".",
     stats,
-});
+}).then((node) => (nostrNode = node));
 
 app.listen(PORT, () => {
     console.log(`✅ Server running on port ${PORT}, data in ${DATA_DIR || "./"}`);

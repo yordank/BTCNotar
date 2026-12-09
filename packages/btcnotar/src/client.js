@@ -141,12 +141,29 @@ export class BTCNotarClient {
         return res.data;
     }
 
+    /**
+     * The fast Nostr stamp for a hash (about one minute after submit), before it is in Bitcoin.
+     * Returns the stamp (format "btcnotar-nostr", check it with verifyNostrStamp), { status: "pending", expectedAt }
+     * while waiting, or null if the server has none (unknown hash, Nostr off, or an older server).
+     */
+    async getNostrStamp(hashHex) {
+        const hash = checkHash(hashHex);
+        const res = await this._call("GET", `/api/notary/nostr/${hash}`);
+        if (res.status === 202) return { status: "pending", ...res.data };
+        if (res.status === 404 || res.status === 503) return null;
+        if (res.status >= 400) throw new Error(`server error ${res.status}: ${res.data?.error || res.statusText}`);
+        return res.data?.format ? res.data : null;
+    }
+
     /** Get the proof from the server and verify it against the blockchain yourself. */
     async verify(hashHex) {
         const hash = checkHash(hashHex);
         const record = await this.getProof(hash);
         if (!record) return { valid: false, reason: "unknown-hash" };
-        if (record.status === "pending") return { valid: false, reason: "pending", nextSettleAt: record.nextSettleAt ?? null };
+        if (record.status === "pending") {
+            // `nostr`: the server's short info about the fast Nostr timestamp (newer servers)
+            return { valid: false, reason: "pending", nextSettleAt: record.nextSettleAt ?? null, ...(record.nostr ? { nostr: record.nostr } : {}) };
+        }
         return verifyProof(hash, record, this.provider);
     }
 
@@ -193,6 +210,11 @@ export class BTCNotarClient {
         if (record.status === "pending") throw new Error(`not anchored yet (pending until ${record.nextSettleAt ?? "next settlement"})`);
         // Fill block info from the chain if the server did not have it yet.
         let full = { ...record, hash };
+        delete full.nostr; // the status has only a summary; take the full stamp below
+        if (record.nostr?.status === "stamped") {
+            const stamp = await this.getNostrStamp(hash).catch(() => null);
+            if (stamp?.format) full.nostr = stamp;
+        }
         if (!full.blockHeight) {
             const check = await verifyProof(hash, full, this.provider);
             if (check.valid && check.confirmed) {

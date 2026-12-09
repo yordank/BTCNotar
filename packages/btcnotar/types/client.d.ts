@@ -103,6 +103,7 @@ export interface PendingStatus {
     hash: string;
     addedAt?: string;
     nextSettleAt?: string | null;
+    nostr?: NostrStatus;
 }
 
 export type VerifyFailReason =
@@ -133,6 +134,8 @@ export interface VerifyFail {
     nextSettleAt?: string | null;
     hash?: string;
     documentHash?: string;
+    /** While pending: the fast Nostr timestamp info from the server (newer servers). */
+    nostr?: NostrStatus;
 }
 
 export type VerifyResult = VerifyOk | VerifyFail;
@@ -151,9 +154,87 @@ export interface ProofFile {
     date: string | null;
     server: string | null;
     savedAt: string;
+    /** The fast Nostr stamp of the same hash, if the server had one. */
+    nostr?: NostrStamp;
 }
 
-export type SubmitResult = (ProofRecord | PendingStatus) & { pendingCount?: number };
+// ---------------- Fast timestamp on Nostr
+
+export interface NostrEvent {
+    id: string;
+    pubkey: string;
+    created_at: number;
+    kind: number;
+    tags: string[][];
+    content: string;
+    sig: string;
+}
+
+/** Signed fast timestamp (about 1 minute), before the hash is in Bitcoin. Trust: the server's Nostr key + relays. */
+export interface NostrStamp {
+    format: "btcnotar-nostr";
+    version: 1;
+    hash: string;
+    merkleRoot: string;
+    proof: ProofStep[];
+    event: NostrEvent;
+    relays: string[];
+    date: string;
+    server: string | null;
+}
+
+export interface NostrStampPending {
+    status: "pending";
+    expectedAt?: string | null;
+}
+
+/** Short Nostr info in submit/status answers of a server. */
+export interface NostrStatus {
+    status: "pending" | "stamped";
+    expectedAt?: string | null;
+    date?: string;
+    eventId?: string;
+    relays?: string[];
+    url?: string;
+}
+
+export interface NostrVerifyResult {
+    valid: boolean;
+    level: "nostr";
+    reason?: "bad-stamp" | "document-hash-mismatch" | "wrong-event-kind" | "bad-nostr-signature" | "root-not-in-event" | "merkle-proof-mismatch" | "unknown-signer";
+    hash?: string;
+    eventId?: string | null;
+    pubkey?: string | null;
+    time?: number | null;
+    date?: string | null;
+    relays?: string[];
+    /** The event was made after this Bitcoin block. */
+    afterBlock?: { height: number; hash: string } | null;
+    documentHash?: string;
+    error?: string;
+}
+
+export declare const NOSTR_STAMP_KIND: 1906;
+export declare const NOSTR_STAMP_FORMAT: "btcnotar-nostr";
+export declare const NOSTR_STAMP_VERSION: 1;
+/** NIP-01 event id. */
+export declare function nostrEventId(event: Omit<NostrEvent, "id" | "sig">): string;
+/** Event id + BIP340 signature check. */
+export declare function verifyNostrEvent(event: NostrEvent): boolean;
+/** Unsigned kind-1906 event for one minute of hashes. */
+export declare function nostrStampTemplate(options: {
+    merkleRoot: string;
+    count: number;
+    prev?: string | null;
+    block?: { height: number; hash: string } | null;
+    server?: string | null;
+}): { kind: 1906; content: string; tags: string[][] };
+export declare function toNostrStamp(options: { hash: string; leaves: string[] | MerkleTree; event: NostrEvent; relays?: string[]; server?: string | null }): NostrStamp;
+export declare function checkNostrStamp(obj: unknown): NostrStamp;
+/** Verify a stamp offline. Give `pubkey` to also require BTCNotar's key. */
+export declare function verifyNostrStamp(stamp: NostrStamp, options?: { hash?: string; pubkey?: string }): NostrVerifyResult;
+
+export type SubmitResult = (ProofRecord | PendingStatus) & { pendingCount?: number; nostr?: NostrStatus };
 export type SubmitManyItem = SubmitResult | { hash: string; error: string };
 
 export interface WaitOptions {
@@ -185,6 +266,8 @@ export declare class BTCNotarClient {
     waitForProof(hash: string, options?: WaitOptions): Promise<ProofRecord>;
     downloadProof(hash: string): Promise<ProofFile>;
     saveProof(hash: string, filePath: string): Promise<ProofFile>;
+    /** The fast Nostr stamp (about 1 minute after submit), pending, or null. */
+    getNostrStamp(hash: string): Promise<NostrStamp | NostrStampPending | null>;
     /** Current time + latest Bitcoin block (from the chain provider). */
     now(): Promise<NowResult>;
 }
@@ -200,11 +283,12 @@ export declare const PROOF_VERSION: 1;
 export declare function toProofFile(record: ProofRecord, options?: { network?: Network; server?: string | null }): ProofFile;
 export declare function checkProofFile(obj: unknown): ProofFile;
 export declare function readProofFile(filePath: string): ProofFile;
-export declare function writeProofFile(filePath: string, proofFile: ProofFile): string;
+export declare function writeProofFile(filePath: string, proofFile: ProofFile | NostrStamp): string;
+/** Bitcoin proof file: VerifyResult (+ `nostr` if it carries a stamp). Nostr stamp file: NostrVerifyResult. */
 export declare function verifyProofFile(
-    proofFileOrPath: string | ProofFile,
-    options?: { file?: string | Buffer; hash?: string; provider?: ChainProvider }
-): Promise<VerifyResult>;
+    proofFileOrPath: string | ProofFile | NostrStamp,
+    options?: { file?: string | Buffer; hash?: string; provider?: ChainProvider; nostrPubkey?: string }
+): Promise<(VerifyResult & { nostr?: NostrVerifyResult }) | NostrVerifyResult>;
 
 export declare class MerkleTree {
     constructor(hashesHex: string[]);

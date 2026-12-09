@@ -7,12 +7,24 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { BTCNotar, MemoryStore, sha256Hex } from "btcnotar";
+import * as ecc from "tiny-secp256k1";
+import { BTCNotar, MemoryStore, MerkleTree, sha256Hex, nostrStampTemplate, nostrEventId, toNostrStamp } from "btcnotar";
 import { FakeProvider, testWif } from "../../btcnotar/test/helpers.js";
 
 const ENTRY = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "src", "index.js");
 
 let server, base, notary, chain, dir, client;
+const stamps = new Map(); // hash -> Nostr stamp the fake server "made"
+
+function makeStamp(h) {
+    const sk = Buffer.from("33".repeat(32), "hex");
+    const leaves = [h, sha256Hex("someone else")];
+    const t = nostrStampTemplate({ merkleRoot: new MerkleTree(leaves).root, count: leaves.length });
+    const ev = { pubkey: Buffer.from(ecc.xOnlyPointFromScalar(sk)).toString("hex"), created_at: 1790000100, ...t };
+    ev.id = nostrEventId(ev);
+    ev.sig = Buffer.from(ecc.signSchnorr(Buffer.from(ev.id, "hex"), sk, Buffer.alloc(32))).toString("hex");
+    return toNostrStamp({ hash: h, leaves, event: ev, relays: ["wss://relay.test"] });
+}
 
 // Fake btcnotar server + fake mempool.space API, and the real MCP server over stdio.
 before(async () => {
@@ -42,7 +54,16 @@ before(async () => {
         if (m) {
             const st = await notary.getStatus(m[1]);
             if (!st) return send(404, { error: "not found" });
-            return send(st.status === "pending" ? 202 : 200, st);
+            const fast = stamps.get(m[1]);
+            const nostr = fast ? { status: "stamped", date: fast.date, eventId: fast.event.id } : { status: "pending", expectedAt: "2026-12-09T14:00:00.000Z" };
+            return send(st.status === "pending" ? 202 : 200, { ...st, nostr });
+        }
+        m = req.url.match(/^\/api\/notary\/nostr\/([0-9a-f]+)$/);
+        if (m) {
+            if (stamps.has(m[1])) return send(200, stamps.get(m[1]));
+            const st = await notary.getStatus(m[1]);
+            if (st?.status === "pending") return send(202, { status: "pending", expectedAt: "2026-12-09T14:00:00.000Z" });
+            return send(404, { error: "unknown hash" });
         }
         if (req.url === "/mempool/api/blocks/tip/hash") {
             res.writeHead(200, { "content-type": "text/plain" });
@@ -158,6 +179,41 @@ test("full flow: notarize file -> check pending -> settle -> check -> save_proof
     const v2 = await call("verify_proof_file", { proof_file: `${doc}.btcnotar.json`, document: doc });
     assert.match(v2.text, /document was changed/);
     assert.equal(v2.json.reason, "document-hash-mismatch");
+});
+
+test("fast Nostr stamp: check mentions it, save_proof saves it before Bitcoin, then the Bitcoin proof carries it", async () => {
+    const doc = path.join(dir, "fast.txt");
+    fs.writeFileSync(doc, "fast doc");
+    const h = sha256Hex("fast doc");
+    await call("notarize", { file: doc });
+
+    const early = await call("save_proof", { file: doc });
+    assert.equal(early.isError, true);
+    assert.match(early.text, /fast Nostr timestamp comes at about 2026-12-09T14:00/);
+
+    stamps.set(h, makeStamp(h)); // the server stamped it
+    const c = await call("check", { file: doc });
+    assert.match(c.text, /Fast timestamp already on Nostr since/);
+
+    const s = await call("save_proof", { file: doc });
+    assert.equal(s.isError, false, s.text);
+    assert.match(s.text, /Fast proof \(Nostr/);
+    const saved = JSON.parse(fs.readFileSync(`${doc}.btcnotar.json`, "utf8"));
+    assert.equal(saved.format, "btcnotar-nostr");
+
+    const v = await call("verify_proof_file", { proof_file: `${doc}.btcnotar.json`, document: doc });
+    assert.equal(v.json.valid, true, v.text);
+    assert.equal(v.json.level, "nostr");
+    assert.match(v.text, /Fast timestamp: the document existed at/);
+
+    await notary.settle();
+    const s2 = await call("save_proof", { file: doc });
+    assert.equal(s2.json.proof.format, "btcnotar-proof");
+    assert.equal(s2.json.proof.nostr.event.id, saved.event.id);
+    const v2 = await call("verify_proof_file", { proof_file: `${doc}.btcnotar.json`, document: doc });
+    assert.equal(v2.json.valid, true, v2.text);
+    assert.equal(v2.json.nostr.valid, true);
+    assert.match(v2.text, /Also on Nostr since/);
 });
 
 test("notarize again: already notarized", async () => {

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.7.0
+
+- New: fast timestamps on Nostr ("Nostr stamps"). A server publishes, about every minute, one signed
+  Nostr event (kind 1906) with the Merkle root of the hashes it received. Each hash gets a stamp
+  (format `btcnotar-nostr`) within about a minute; the Bitcoin proof follows as before (about an hour).
+  A stamp trusts the server's Nostr key and the relays; the Bitcoin proof needs no trust.
+  - `verifyNostrStamp(stamp, { hash, pubkey })` — offline check: event id, BIP340 signature, Merkle path
+  - `client.getNostrStamp(hash)`; `client.verify()` passes the server's `nostr` info while pending
+  - Proof files can carry the stamp as `nostr`; `verifyProofFile` and `writeProofFile` accept a stamp file too
+  - `nostrStampTemplate`, `toNostrStamp`, `verifyNostrEvent`, `nostrEventId`, `NOSTR_STAMP_KIND`
+  - BIP340 check in pure JavaScript: `btcnotar/client` still loads no secp256k1 package
+
 ## 0.6.0
 
 - New: OpenTimestamps (.ots) support. The BTCNotar proof format and the notary do not change.

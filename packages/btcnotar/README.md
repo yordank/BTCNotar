@@ -183,6 +183,31 @@ npx btcnotar ots-upgrade contract.pdf.ots      # a few hours later: adds the Bit
 
 The transaction must be in a block before `proofToOts` works. Your `.btcnotar.json` proof does not change.
 
+### 8. Fast timestamp (about 1 minute) — Nostr stamp
+
+Bitcoin takes about an hour. If you need a timestamp **now**, the server gives a fast one: about every minute
+it signs the Merkle root of the new hashes and publishes it on Nostr (kind 1906).
+
+```js
+import { BTCNotarClient, sha256Hex, verifyNostrStamp } from "btcnotar/client";
+
+const client = new BTCNotarClient();
+const hash = sha256Hex("my idea");
+await client.submit(hash);                       // { status: "pending", nostr: { status: "pending", expectedAt } }
+
+// about 1 minute later
+const stamp = await client.getNostrStamp(hash);  // format "btcnotar-nostr" (or { status: "pending" })
+const r = verifyNostrStamp(stamp, { hash });     // offline: event id, signature, Merkle path
+console.log(r.valid, r.date, r.pubkey);
+```
+
+Save it like a proof file (`writeProofFile`), `verifyProofFile` checks it too. After the Bitcoin batch,
+the Bitcoin proof file carries the same stamp as `nostr`.
+
+**What it proves:** BTCNotar's Nostr key signed the root at that time, and public relays got it.
+You trust that key (compare `r.pubkey` with `GET https://www.btcnotar.com/api/nostr`) and the relays.
+It is **not** a Bitcoin proof: keep the Bitcoin proof file when it is ready.
+
 ---
 
 ## How long does it take?
@@ -190,6 +215,7 @@ The transaction must be in a block before `proofToOts` works. Your `.btcnotar.js
 | Step | Time |
 |---|---|
 | `submit()` | instant — status `pending` |
+| Fast Nostr stamp (signed, not Bitcoin) | about 1 minute |
 | Hash goes into a Bitcoin transaction | at `nextSettleAt` (about every hour) |
 | Transaction is in a block | about 10 minutes later |
 
@@ -287,6 +313,12 @@ import { BTCNotarClient, sha256File, verifyProofFile } from "btcnotar/client";
 - `downloadProof(hash)` — proof file object (see below)
 - `saveProof(hash, filePath)` — download the proof and save it as JSON
 - `now()` — current time (UTC) + the latest Bitcoin block (height, hash, time), read from the chain
+- `getNostrStamp(hash)` — fast Nostr stamp (about 1 minute after `submit`), `{ status: "pending", expectedAt }`, or `null`
+
+### `verifyNostrStamp(stamp, { hash, pubkey }?)`
+
+Check a Nostr stamp offline: event id, BIP340 signature, Merkle root in the event, Merkle path.
+`pubkey` (hex) — also require this signer. Returns `{ valid, level: "nostr", date, pubkey, eventId, relays, afterBlock, reason? }`.
 
 ### `verifyProofFile(fileOrObject, { file, hash, provider }?)`
 
