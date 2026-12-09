@@ -7,7 +7,8 @@ import path from "node:path";
 import crypto from "node:crypto";
 import express from "express";
 import { finalizeEvent, generateSecretKey, getPublicKey, verifyEvent } from "nostr-tools";
-import { startNostr, inputsToHashes, DVM_KIND, RESULT_KIND } from "../nostr.js";
+import { verifyNostrStamp, NOSTR_STAMP_KIND } from "btcnotar";
+import { startNostr, inputsToHashes, createStamper, DVM_KIND, RESULT_KIND } from "../nostr.js";
 
 const sha = (s) => crypto.createHash("sha256").update(s, "utf8").digest("hex");
 
@@ -28,13 +29,18 @@ function fakePool() {
     };
 }
 
+const TIP = { height: 927000, hash: "00".repeat(8) + "ab".repeat(24) };
+
 function fakeNotary() {
     const anchored = new Set();
     const batches = [];
+    const pending = [];
     return {
         anchored,
         batches,
-        store: { listBatches: async () => batches },
+        pending,
+        store: { listBatches: async () => batches, listPending: async () => pending },
+        provider: { fetchTip: async () => TIP },
         queued: [],
     };
 }
@@ -201,4 +207,111 @@ test("relay pool: OK, bad JSON, silent and dead relays never crash; events are s
     assert.equal(got.length, 1, "only the correctly signed event");
     assert.equal(got[0].content, "");
     for (const s of [good, junk, silent]) s.close();
+});
+
+test("fast stamps: one kind 1906 event per minute with only the new hashes", async () => {
+    const { node, pool, n } = await setup();
+    assert.ok(node.stamper, "on by default");
+    n.pending.push({ hash: sha("a") }, { hash: sha("b") }, { hash: sha("a") });
+    await node.stamper.tick();
+
+    const evs = () => pool.published.filter((e) => e.kind === NOSTR_STAMP_KIND);
+    assert.equal(evs().length, 1);
+    assert.ok(verifyEvent(evs()[0]), "nostr-tools accepts the event");
+    assert.deepEqual(evs()[0].tags.find((t) => t[0] === "count"), ["count", "2"]);
+    assert.deepEqual(evs()[0].tags.find((t) => t[0] === "block"), ["block", String(TIP.height), TIP.hash]);
+
+    for (const h of [sha("a"), sha("b")]) {
+        const s = node.stamper.stampFor(h);
+        const v = verifyNostrStamp(s, { hash: h, pubkey: node.pubkey });
+        assert.equal(v.valid, true, v.reason);
+        assert.deepEqual(s.relays, ["wss://relay.test"]);
+        assert.deepEqual(v.afterBlock, TIP);
+    }
+    assert.equal(node.stamper.stampFor(sha("unknown")), null);
+
+    // nothing new: no event
+    assert.equal(await node.stamper.tick(), null);
+    assert.equal(evs().length, 1);
+
+    // a new hash: the next event has only it, and points to the previous event
+    n.pending.push({ hash: sha("c") });
+    await node.stamper.tick();
+    assert.equal(evs().length, 2);
+    assert.deepEqual(evs()[1].tags.find((t) => t[0] === "count"), ["count", "1"]);
+    assert.deepEqual(evs()[1].tags.find((t) => t[0] === "prev"), ["prev", evs()[0].id]);
+    assert.ok(node.stamper.nextStampAt() > new Date().toISOString());
+});
+
+test("fast stamps: off with NOSTR_STAMPS=0", async () => {
+    const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "btcnotar-nostr-"));
+    const node = await startNostr({
+        app: express(),
+        env: { NOSTR_ENABLED: "1", NOSTR_RELAYS: "wss://relay.test", NOSTR_STAMPS: "0" },
+        log: () => {},
+        pool: fakePool(),
+        dataDir,
+        publicUrl: "https://www.btcnotar.com",
+        getNotary: () => fakeNotary(),
+    });
+    assert.equal(node.stamper, null);
+});
+
+test("fast stamps: relays down -> kept with no relays, published again later; saved and loaded from disk", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "btcnotar-stamps-"));
+    const file = path.join(dir, "nostr-stamps.jsonl");
+    const sk = generateSecretKey();
+    const sign = (tmpl) => finalizeEvent({ created_at: Math.floor(Date.now() / 1000), ...tmpl }, sk);
+    let up = false;
+    const sent = [];
+    const publishTo = async (ev) => {
+        sent.push(ev.id);
+        return up ? ["wss://r1"] : [];
+    };
+    const n = fakeNotary();
+    n.pending.push({ hash: sha("x") });
+    const opts = { file, sign, publishTo, getNotary: () => n, getTip: async () => TIP };
+
+    const st = createStamper(opts);
+    await st.tick();
+    const first = st.stampFor(sha("x"));
+    assert.deepEqual(first.relays, [], "signed, but no relay took it yet");
+    assert.equal(verifyNostrStamp(first).valid, true);
+
+    up = true;
+    await st.tick(); // no new hashes, but the old event is sent again
+    assert.deepEqual(st.stampFor(sha("x")).relays, ["wss://r1"]);
+    assert.deepEqual(sent, [first.event.id, first.event.id]);
+
+    // a new process reads the file
+    const st2 = createStamper(opts);
+    assert.deepEqual(st2.stampFor(sha("x")).relays, ["wss://r1"]);
+    assert.equal(st2.stampFor(sha("x")).event.id, first.event.id);
+    assert.equal(await st2.tick(), null, "a stamped hash is not stamped again");
+
+    // a line cut by a crash is skipped
+    fs.appendFileSync(file, '{"event":{"id":');
+    assert.ok(createStamper(opts).stampFor(sha("x")));
+
+    // no notary: nothing
+    assert.equal(await createStamper({ ...opts, file: path.join(dir, "b.jsonl"), getNotary: () => null }).tick(), null);
+});
+
+test("fast stamps: the event chain links each minute to the one before, also after a restart", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "btcnotar-stamps-"));
+    const sk = generateSecretKey();
+    const n = fakeNotary();
+    const opts = {
+        file: path.join(dir, "s.jsonl"),
+        sign: (tmpl) => finalizeEvent({ created_at: Math.floor(Date.now() / 1000), ...tmpl }, sk),
+        publishTo: async () => ["wss://r1"],
+        getNotary: () => n,
+    };
+    n.pending.push({ hash: sha("1") });
+    const a = await createStamper(opts).tick();
+    assert.equal(a.event.tags.find((t) => t[0] === "prev"), undefined, "first event has no prev");
+    assert.equal(a.event.tags.find((t) => t[0] === "block"), undefined, "no tip: no block tag");
+    n.pending.push({ hash: sha("2") });
+    const b = await createStamper(opts).tick();
+    assert.deepEqual(b.event.tags.find((t) => t[0] === "prev"), ["prev", a.event.id]);
 });

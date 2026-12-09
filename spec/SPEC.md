@@ -135,6 +135,7 @@ Base URL of the public server: `https://proofofexistance-production.up.railway.a
 | POST | `/api/notary/hashes` | `{ "hashes": ["<64 hex>", …] }` (max 100) | `{ "results": [status or { hash, error }], "pendingCount" }` |
 | GET | `/api/notary/proof/<hash>` | — | `200` anchored, `202` pending, `404` unknown |
 | GET | `/api/notary/verify/<hash>` | — | the server's own verify result (clients should verify themselves) |
+| GET | `/api/notary/nostr/<hash>` | — | fast Nostr stamp (section 10): `200` stamp, `202` `{ status: "pending", expectedAt }`, `404` none, `503` off |
 | POST | `/api/notary/settle` | — | admin only: anchor the queue now |
 
 Status:
@@ -144,6 +145,9 @@ Status:
 { "status": "anchored", "hash": "...", "merkleRoot": "...", "proof": [...], "txid": "...",
   "batchId": "...", "batchStatus": "broadcast", "createdAt": "...", "blockHeight": null, "blockHash": null, "blockTime": null }
 ```
+
+A server with fast Nostr timestamps (section 10) adds `nostr` to pending and status answers:
+`{ "status": "pending", "expectedAt": "..." }` or `{ "status": "stamped", "date": "...", "eventId": "...", "relays": [...], "url": "..." }`.
 
 Errors: `400` bad input, `429` too many hashes per minute, `503` queue full, `500` server error.
 Body: `{ "error": "text" }`.
@@ -187,6 +191,44 @@ right after `BTN1` in the OP_RETURN. The branch and the position come from the c
 
 Verify a `.ots` file: run the operations; at each Bitcoin attestation, the result must equal the Merkle root
 in the header of the block at that height (header bytes order). Use the lowest valid height.
+
+## 10. Fast timestamp on Nostr (optional)
+
+Bitcoin needs about an hour (batch) plus a block. A server can give a signed timestamp within about a minute:
+
+1. About every minute, take the hashes received since the last time (no duplicates, none stamped before).
+2. Build the Merkle tree of section 2 over them.
+3. Publish one Nostr event ([NIP-01](https://github.com/nostr-protocol/nips/blob/master/01.md)), signed with the server's Nostr key:
+
+```
+{ "kind": 1906, "content": "<short text>", "created_at": <unix seconds>,
+  "tags": [ ["merkle", "<root hex>"], ["count", "<number of hashes>"],
+            ["block", "<height>", "<block hash>"],      // optional: latest Bitcoin block, so the event is after it
+            ["prev", "<id of the previous kind 1906 event>"],  // optional: chain of stamps
+            ["alt", "<text>"], ["t", "timestamp"] ] }
+```
+
+A **stamp** for one hash (format `btcnotar-nostr`):
+
+```json
+{ "format": "btcnotar-nostr", "version": 1, "hash": "<64 hex>", "merkleRoot": "<64 hex>",
+  "proof": [ { "position": "left" | "right", "hash": "<64 hex>" } ],
+  "event": { "id", "pubkey", "created_at", "kind", "tags", "content", "sig" },
+  "relays": ["wss://..."], "date": "<ISO of created_at>", "server": "<url>" }
+```
+
+Verify a stamp (no network needed):
+
+1. `event.kind` = 1906.
+2. `event.id` = SHA-256 of the NIP-01 serialization `[0, pubkey, created_at, kind, tags, content]`.
+3. `event.sig` is a valid [BIP340](https://github.com/bitcoin/bips/blob/master/bip-0340.mediawiki) signature of `event.id` by `event.pubkey`.
+4. The `merkle` tag of the event = `merkleRoot`.
+5. Section 5 step 1: the Merkle path from `hash` gives `merkleRoot`.
+6. `event.pubkey` is the server's key (public at `GET /api/nostr` and NIP-05 `btcnotar@<host>`).
+
+Valid means: the server's key signed this root at `created_at`, and the relays in `relays` took the event.
+It trusts the server's key and the relays. It is not a Bitcoin proof. A proof file (section 6) may carry the
+stamp of the same hash as `nostr`; a verifier that does not know it ignores it.
 
 ---
 

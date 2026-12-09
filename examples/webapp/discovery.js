@@ -20,6 +20,8 @@ const noBackend = {
     submitMany: async () => [],
     verify: async () => ({}),
     downloadProof: async () => ({}),
+    getNostrStamp: async () => null,
+    nostrPubkey: () => null,
 };
 
 async function readServer() {

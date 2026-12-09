@@ -84,6 +84,20 @@
         }
       }
     },
+    "/api/notary/nostr/{hash}": {
+      "get": {
+        "operationId": "getNostrStamp",
+        "summary": "Fast timestamp: the hash's Nostr stamp (about 1 minute after queueing)",
+        "description": "About every minute the new hashes get one signed Merkle root on Nostr (kind 1906). The stamp (format btcnotar-nostr) has the Merkle path and the signed event; check it offline (event id, BIP340 signature, Merkle path). It trusts BTCNotar's Nostr key (GET /api/nostr) and the relays; it is not a Bitcoin proof. Use getProofFile after the Bitcoin batch.",
+        "parameters": [{ "$ref": "#/components/parameters/HashPath" }],
+        "responses": {
+          "200": { "description": "Nostr stamp (format btcnotar-nostr)", "content": { "application/json": { "schema": { "type": "object" } } } },
+          "202": { "description": "Waiting for the next minute: { status: \"pending\", expectedAt }", "content": { "application/json": { "schema": { "type": "object" } } } },
+          "404": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
     "/api/notary/ots/{hash}": {
       "get": {
         "operationId": "getOtsFile",

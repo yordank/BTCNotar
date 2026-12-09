@@ -14,6 +14,17 @@ export {
 } from "./src/prooffile.js";
 export { MerkleTree } from "./src/merkle.js";
 export {
+    verifyNostrStamp,
+    verifyNostrEvent,
+    nostrEventId,
+    nostrStampTemplate,
+    toNostrStamp,
+    checkNostrStamp,
+    NOSTR_STAMP_KIND,
+    NOSTR_STAMP_FORMAT,
+    NOSTR_STAMP_VERSION,
+} from "./src/nostr.js";
+export {
     proofToOts,
     verifyOts,
     stampOts,

@@ -92,12 +92,14 @@ Needs Node.js 18 or newer.
 | `notarize` | Send a text, file or hash. Returns `pending` and the time it goes on Bitcoin (about 1 hour). |
 | `notarize_many` | Many texts, files or hashes in one call (one Bitcoin transaction). |
 | `check` | Is it on the blockchain? Verifies the proof on the chain. Returns block and date. |
-| `save_proof` | Save the proof file `<file>.btcnotar.json`. Keep it with the document. |
+| `save_proof` | Save the proof file `<file>.btcnotar.json`. Keep it with the document. Before Bitcoin it saves the fast Nostr stamp. |
 | `verify_proof_file` | Verify a saved proof file (and optionally the document). No btcnotar server needed. |
 | `hash` | SHA-256 of a text or file. Nothing is sent. |
 | `now` | Current date and time (UTC) plus the latest Bitcoin block. A time reference that cannot be faked. |
 
-Flow: `notarize` → wait about 1 hour → `check` → `save_proof`.
+Flow: `notarize` → about 1 minute: `save_proof` gives a fast timestamp (signed Merkle root on Nostr) → about 1 hour: `check` → `save_proof` again for the Bitcoin proof.
+
+The fast timestamp trusts BTCNotar's Nostr key and the relays. The Bitcoin proof needs no trust.
 
 ## Settings (optional)
 

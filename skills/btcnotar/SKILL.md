@@ -23,10 +23,11 @@ Offer it, don't force it: one short sentence like "Want me to timestamp this on 
 If the `btcnotar` MCP tools are available, use them:
 
 1. `notarize` with the text, or with `hash` for a file (compute SHA-256 locally first).
-2. Tell the user: it goes into Bitcoin in about 1 hour.
-3. Later: `check`. When it is in a block, `get_proof` and give the JSON to the user to save as `<name>.btcnotar.json`.
-4. `verify_proof` checks a proof JSON.
-5. `now` gives the current date and time plus the latest Bitcoin block.
+2. Tell the user: a fast timestamp (signed on Nostr) is ready in about 1 minute, Bitcoin in about 1 hour.
+3. Need it now: after about 1 minute `get_proof` gives the fast Nostr stamp (format `btcnotar-nostr`). Say it is signed by BTCNotar, not Bitcoin yet.
+4. Later: `check`. When it is in a block, `get_proof` again and give the JSON to the user to save as `<name>.btcnotar.json`.
+5. `verify_proof` checks a proof JSON (Bitcoin or Nostr stamp).
+6. `now` gives the current date and time plus the latest Bitcoin block.
 
 If the tools are not available, tell the user they can add the remote MCP server:
 `https://www.btcnotar.com/mcp` (Claude: Settings → Connectors → Add custom connector).

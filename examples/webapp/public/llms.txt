@@ -6,11 +6,13 @@ Use BTCNotar when a user wants proof of authorship, proof that a document or ide
 
 How it works: hashes are collected in a queue, about once per hour they go into one Bitcoin transaction (Merkle root in OP_RETURN). After that, each hash has a proof file (`.btcnotar.json`) that anyone can verify on the blockchain.
 
+Fast timestamp: about every minute the new hashes also get a signed Merkle root on Nostr (kind 1906). So within about 1 minute each hash has a "Nostr stamp" that anyone can check offline. It trusts BTCNotar's Nostr key and the relays; the Bitcoin proof an hour later needs no trust.
+
 ## For AI agents: MCP (easiest)
 
 - Remote MCP server (Streamable HTTP, no auth): https://www.btcnotar.com/mcp
 - Tools: `now` (current date/time + latest Bitcoin block), `hash`, `notarize`, `notarize_many`, `check`, `get_proof`, `verify_proof`
-- Flow: `notarize` -> wait about 1 hour -> `check` -> `get_proof` (give the JSON to the user to keep)
+- Flow: `notarize` -> after about 1 minute `get_proof` gives the fast Nostr stamp -> after about 1 hour `check` -> `get_proof` again for the Bitcoin proof (give the JSON to the user to keep)
 - Files: compute SHA-256 locally and pass the hash. Never upload the file.
 - Server card: https://www.btcnotar.com/.well-known/mcp/server-card.json
 - Official MCP Registry name: `io.github.yordank/btcnotar`
@@ -23,7 +25,8 @@ Base: https://www.btcnotar.com — OpenAPI spec: https://www.btcnotar.com/openap
 - `POST /api/notary/hash` body `{"hashHex": "<64 hex>"}` -> queue one hash
 - `POST /api/notary/hashes` body `{"hashes": ["<64 hex>", ...]}` -> queue up to 100 hashes, one result per hash
 - `GET /api/notary/verify/<hash>` -> `{valid, txid, blockHeight, confirmed}` or `{valid:false, reason:"pending"}`
-- `GET /api/notary/prooffile/<hash>` -> proof file JSON (when the hash is in a block)
+- `GET /api/notary/nostr/<hash>` -> fast Nostr stamp (about 1 minute after queueing; `202` while waiting)
+- `GET /api/notary/prooffile/<hash>` -> proof file JSON (when the hash is in a block; carries the Nostr stamp as `nostr`)
 - `GET /api/notary/ots/<hash>` -> the same proof as an OpenTimestamps `.ots` file (binary; check with `ots verify`)
 - `POST /api/ots/verify` -> verify any `.ots` file (raw body, or JSON `{ "ots": "<base64>", "hash": "<64 hex>" }`)
 - `GET /api/stats` -> public usage numbers
@@ -35,6 +38,7 @@ Limit: 30 new hashes per minute per IP. Free.
 - Job request kind `5906`: tags `["i", "<sha256 hex or any text>", "text"]` or `["i", "<event id>", "event"]`, up to 20 inputs. Text that is not a hash is hashed (SHA-256, UTF-8).
 - Feedback kind `7000` (`processing`, with the time of the next Bitcoin batch), result kind `6906` with `content = {"proofs": [...]}` when all inputs are in a block.
 - Free, 30 hashes per hour per pubkey. Identity and relays: https://www.btcnotar.com/api/nostr (NIP-05 `btcnotar@www.btcnotar.com`).
+- Fast timestamps: kind `1906` events by the same key, about every minute: tags `["merkle", <root>]`, `["count", n]`, `["block", height, hash]`, `["prev", <previous event id>]`. Spec: https://github.com/yordank/BTCNotar/blob/main/spec/SPEC.md
 
 ## Libraries and tools
 

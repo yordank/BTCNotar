@@ -10,6 +10,10 @@
 // 2. NIP-89 handler announcement (kind 31990) so Nostr clients and agents can find the DVM.
 // 3. A public note (kind 1) for every new Bitcoin transaction (txid, Merkle root, number of hashes).
 // 4. Profile (kind 0) and NIP-05: GET /.well-known/nostr.json -> btcnotar@www.btcnotar.com
+// 5. Fast timestamps: about every minute, the hashes that came in since the last minute go into one
+//    Merkle tree (same tree as for Bitcoin) and its root is published in a signed event, kind 1906.
+//    Each hash gets a "Nostr stamp" (Merkle path + event) right away; Bitcoin follows in about an hour.
+//    Saved in DATA_DIR/nostr-stamps.jsonl. NOSTR_STAMP_SEC (default 60), NOSTR_STAMPS=0 turns it off.
 //
 // Turned on by NOSTR_ENABLED=1. Key: NOSTR_SECRET_KEY (nsec or hex); if not set, a key is created
 // once and kept in DATA_DIR/nostr-key.json (it never leaves the server).
@@ -18,6 +22,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
+import { MerkleTree, nostrStampTemplate, toNostrStamp, NOSTR_STAMP_KIND } from "btcnotar";
 
 export const DVM_KIND = 5906;
 export const RESULT_KIND = DVM_KIND + 1000;
@@ -153,6 +158,124 @@ function writeJson(file, value, mode) {
 }
 
 /**
+ * Fast timestamps: one signed Merkle root per minute (kind 1906). Exported for tests.
+ * Records are kept in an append-only JSON-lines file:
+ *   { event, leaves, relays, tries }      a new stamp event
+ *   { update: <event id>, relays, tries } relays after a (re)publish
+ *
+ * @param {object} o
+ * @param {string} o.file
+ * @param {(tmpl) => object} o.sign                  template -> signed Nostr event
+ * @param {(ev) => Promise<string[]>} o.publishTo     relays that accepted the event
+ * @param {() => any} o.getNotary
+ * @param {() => Promise<{height:number, hash:string}>} [o.getTip]  latest Bitcoin block
+ * @param {string} [o.server]
+ */
+export function createStamper({ file, sign, publishTo, getNotary, getTip, server = null, everyMs = 60_000, maxTries = 5, log = () => {} }) {
+    const records = [];
+    const byId = new Map();
+    const byHash = new Map();
+    const index = (rec) => {
+        records.push(rec);
+        byId.set(rec.event.id, rec);
+        for (const h of rec.leaves) if (!byHash.has(h)) byHash.set(h, rec);
+    };
+    try {
+        for (const line of fs.readFileSync(file, "utf8").split("\n")) {
+            if (!line.trim()) continue;
+            let o;
+            try {
+                o = JSON.parse(line);
+            } catch {
+                continue; // a line cut by a crash
+            }
+            if (o?.event?.id && Array.isArray(o.leaves)) index({ event: o.event, leaves: o.leaves, relays: o.relays || [], tries: o.tries || 0 });
+            else if (o?.update && byId.has(o.update)) Object.assign(byId.get(o.update), { relays: o.relays || [], tries: o.tries || 0 });
+        }
+    } catch {}
+    const append = (o) => {
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.appendFileSync(file, JSON.stringify(o) + "\n");
+    };
+
+    const trees = new Map(); // event id -> MerkleTree (small cache)
+    function treeFor(rec) {
+        let t = trees.get(rec.event.id);
+        if (!t) {
+            t = new MerkleTree(rec.leaves);
+            trees.set(rec.event.id, t);
+            if (trees.size > 20) trees.delete(trees.keys().next().value);
+        }
+        return t;
+    }
+
+    async function publish(rec) {
+        rec.relays = await publishTo(rec.event).catch(() => []);
+        rec.tries++;
+        append({ update: rec.event.id, relays: rec.relays, tries: rec.tries });
+        if (!rec.relays.length) log(`nostr: stamp ${rec.event.id.slice(0, 12)} not accepted by any relay (try ${rec.tries}/${maxTries})`);
+    }
+
+    let nextAt = Date.now() + everyMs;
+    let running = false;
+    async function tick() {
+        if (running) return null;
+        running = true;
+        nextAt = Date.now() + everyMs;
+        try {
+            // events that no relay took yet (relays down): try again, a few per minute
+            let retries = 0;
+            for (const rec of records.slice(-10)) {
+                if (retries >= 3) break;
+                if (rec.relays.length || rec.tries >= maxTries) continue;
+                retries++;
+                await publish(rec);
+            }
+
+            const n = getNotary();
+            if (!n) return null;
+            const pending = await n.store.listPending();
+            const fresh = [...new Set(pending.map((p) => String(p.hash).toLowerCase()))].filter((h) => !byHash.has(h));
+            if (!fresh.length) return null;
+
+            let block = null;
+            try {
+                block = (await getTip?.()) || null;
+            } catch {}
+            const tree = new MerkleTree(fresh);
+            const prev = records.length ? records[records.length - 1].event.id : null;
+            const event = sign(nostrStampTemplate({ merkleRoot: tree.root, count: fresh.length, prev, block, server }));
+            const rec = { event, leaves: fresh, relays: [], tries: 0 };
+            // Saved before publishing: the signed stamp exists even if relays are slow (relays: [] says so).
+            index(rec);
+            append(rec);
+            trees.set(event.id, tree);
+            await publish(rec);
+            return rec;
+        } catch (e) {
+            log("nostr: stamp error " + (e?.message || e));
+            return null;
+        } finally {
+            running = false;
+        }
+    }
+
+    return {
+        tick,
+        records,
+        /** Nostr stamp for a hash, or null. */
+        stampFor(hash) {
+            const rec = byHash.get(String(hash || "").toLowerCase());
+            if (!rec) return null;
+            return toNostrStamp({ hash, leaves: treeFor(rec), event: rec.event, relays: rec.relays, server });
+        },
+        /** When the next minute's stamp is made (ISO). */
+        nextStampAt: () => new Date(nextAt).toISOString(),
+        everyMs,
+    };
+}
+
+/**
  * @param {object} o
  * @param {import("express").Express} o.app
  * @param {() => any} o.getNotary         returns the BTCNotar instance or null
@@ -217,6 +340,31 @@ async function start({ app, getNotary, queueHash, verifyHash, proofFileFor, publ
         return ok;
     }
 
+    // Publish and say which relays took it (for stamps: the relays are part of the proof).
+    async function publishTo(ev) {
+        const targets = RELAYS.slice(0, 8);
+        const results = await Promise.race([
+            Promise.allSettled(pool.publish(targets, ev)),
+            new Promise((r) => setTimeout(() => r([]), 10_000).unref?.()),
+        ]);
+        return targets.filter((_, i) => results[i]?.status === "fulfilled");
+    }
+
+    // ---- fast timestamps (kind 1906), see createStamper ----
+    const stamper =
+        env.NOSTR_STAMPS === "0" || env.NOSTR_STAMPS === "false"
+            ? null
+            : createStamper({
+                  file: path.join(dataDir, "nostr-stamps.jsonl"),
+                  sign,
+                  publishTo,
+                  getNotary,
+                  getTip: () => getNotary()?.provider?.fetchTip?.(),
+                  server: base,
+                  everyMs: Math.max(2, Number(env.NOSTR_STAMP_SEC) || 60) * 1000,
+                  log,
+              });
+
     // ---- state on disk ----
     const jobsFile = path.join(dataDir, "nostr-jobs.json");
     const state = readJson(jobsFile, { jobs: {}, announced: [], seen: [] });
@@ -231,7 +379,14 @@ async function start({ app, getNotary, queueHash, verifyHash, proofFileFor, publ
         res.json({ names: { btcnotar: pk, _: pk }, relays: { [pk]: RELAYS } });
     });
     app.get("/api/nostr", (req, res) => {
-        res.json({ npub, pubkey: pk, nip05: `btcnotar@${host}`, relays: RELAYS, dvm: { requestKind: DVM_KIND, resultKind: RESULT_KIND } });
+        res.json({
+            npub,
+            pubkey: pk,
+            nip05: `btcnotar@${host}`,
+            relays: RELAYS,
+            dvm: { requestKind: DVM_KIND, resultKind: RESULT_KIND },
+            stamps: stamper ? { kind: NOSTR_STAMP_KIND, everySeconds: stamper.everyMs / 1000 } : null,
+        });
     });
 
     // ---- profile + NIP-89 handler (on every start; replaceable events) ----
@@ -389,6 +544,11 @@ async function start({ app, getNotary, queueHash, verifyHash, proofFileFor, publ
     const timer = setInterval(tick, TICK_MS);
     timer.unref?.();
     tick();
+    if (stamper) {
+        const stampTimer = setInterval(stamper.tick, stamper.everyMs);
+        stampTimer.unref?.();
+    }
+    log(`nostr: fast timestamps ${stamper ? `on — kind ${NOSTR_STAMP_KIND} every ${stamper.everyMs / 1000} s` : "off"}`);
 
-    return { pubkey: pk, npub, relays: RELAYS, onJob, tick, state };
+    return { pubkey: pk, npub, relays: RELAYS, onJob, tick, state, stamper };
 }
